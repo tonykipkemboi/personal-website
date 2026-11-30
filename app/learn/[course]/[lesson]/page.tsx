@@ -39,15 +39,17 @@ export async function generateMetadata({ params }: PageParams) {
 
   const { course, lesson } = result
   const description = lesson.metadata.description || lesson.metadata.summary
+  const url = `${baseUrl}/learn/${course.metadata.slug}/${lesson.slug}`
 
   return {
     title: `${lesson.metadata.title} - ${course.metadata.title}`,
     description,
+    alternates: { canonical: url },
     openGraph: {
       title: lesson.metadata.title,
       description,
       type: 'article',
-      url: `${baseUrl}/learn/${course.metadata.slug}/${lesson.slug}`,
+      url,
       images: lesson.metadata.image
         ? [
             {
