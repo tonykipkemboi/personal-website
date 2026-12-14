@@ -1,0 +1,240 @@
+---
+title: 'How Looped Transformers Work: Inside Inkling-2-Mini-Base'
+publishedAt: '2026-12-14'
+summary: 'A walkthrough of how a looped transformer turns 24 physical layers into 48 steps of silent vector reasoning before picking a single word, traced directly from the PyTorch code of Inkling-2-Mini-Base.'
+description: 'How looped transformers work mechanically from input token IDs to output logits, using Thinking Machines Inkling-2-Mini-Base (Prelude, 3-pass Recurrent Core, 48 message gates, per-pass KV cache, and Coda) as a concrete PyTorch blueprint.'
+author: 'Tony Kipkemboi'
+category: 'Model Architecture'
+tags: ['Transformers', 'Model Architecture', 'PyTorch', 'Open Weights', 'LLM Internals']
+keywords: 'looped transformer, Inkling-2-Mini-Base, Thinking Machines, recurrent transformer, latent reasoning, message gate, KV cache looped transformer, transformer architecture'
+image: '/blog/looped-transformer-architecture/02_inkling_three_zone_blueprint.png'
+---
+
+*A step-by-step trace from input tokens to output logits showing how a looped transformer reuses its middle layers three times in silent vector space before speaking.*
+
+When I pulled down [Thinking Machines'](https://thinkingmachines.ai) open-weight `Inkling-2-Mini-Base` onto my [DGX Spark](/blog/dgx-spark-local-inference), the first thing I checked in Python was `len(model.model.layers)`. It printed `24`. For about ten minutes I assumed I was looking at a normal 24-layer transformer and went hunting through the config file to see where the rest of the model had gone.
+
+Then I opened `modeling_inkling2_loop.py` and read `forward()`. Those 24 layers on disk do 48 layers' worth of work on every token.
+
+Instead of stacking 48 separate layers from floor to ceiling, the model runs its first six layers once, loops the middle twelve layers three times in silence, and hands the result to six final layers that pick the next word. Here is how every piece of that loop fits together in PyTorch, one problem at a time.
+
+## The short version
+
+Six pieces carry a token from raw integer ID to final vocabulary prediction:
+
+| Piece | What it does in plain English |
+| ----- | ----------------------------- |
+| **Prelude (`layers[0:6]`)** | Runs once to turn raw token IDs into a clean 2,304-number working vector |
+| **Recurrent Core (`layers[6:18]`)** | Twelve middle layers (split into two 6-layer blocks) that run three silent passes on that vector |
+| **`pre_loop_hidden_states`** | The saved snapshot from the end of Prelude that every new loop pass restarts from |
+| **`message_input`** | A learned softmax router that reads block snapshots from the previous pass and builds four custom summary messages per layer |
+| **`Inkling2LoopMessageGate`** | Forty-eight small valves (four per core layer) that blend the fresh pass with messages from the last pass |
+| **Coda (`layers[18:24]`)** | Runs once after Pass 3 finishes to translate the silent working vector into word probabilities |
+
+Reusing the middle twelve layers three times means the weights cost 24 layers of memory on disk, while every token still pays a 48-layer bill in compute and KV cache (the saved attention history from earlier tokens). Hold onto that split. We will come back to it when the model starts generating text.
+
+## Three ways to buy more thinking time
+
+![Diagram comparing three ways to scale transformer computation: a taller feed-forward stack of L unique layers, Chain-of-Thought looping outside the model through discrete text tokens, and a Looped Transformer cycling its middle layers silently in 2,304-dimensional vector space before emitting a token.](/blog/looped-transformer-architecture/01_three_ways_to_scale_thinking.png)
+
+In a standard feed-forward transformer, a token gets one trip up the staircase. Layer 0 hands a vector to Layer 1, Layer 1 hands it to Layer 2, and once the top layer finishes, the model has to pick a word immediately, whether the question was "2 + 2" or a multi-step proof.
+
+One workaround is making the staircase twice as tall by training 48 or 80 distinct layers. That buys deeper per-token computation, at the price of doubling or tripling the parameter file you have to load into GPU memory.
+
+A second workaround is Chain-of-Thought: let a fixed model talk to itself out loud on the page before giving its final answer. That works well, though every intermediate step has to be squeezed through discrete dictionary words and fed back in as a brand-new input token. (It is a little like forcing an architect to mail themselves postcards describing every pencil stroke before drawing the next line.)
+
+A looped transformer takes a third route. Keep the middle layers in memory once, and cycle the hidden vector (a list of `2,304` floating-point numbers per token) through those same weights multiple times before emitting a single word. Nothing gets rounded off to a single vocabulary token mid-thought, and the context window does not grow by one word during the three internal passes.
+
+That raises an immediate layout problem. If you looped the whole 24-layer model end to end, Layer 23 (tuned to predict English subwords) would crash straight back into Layer 0 (tuned to read fresh token embeddings). The model needs dedicated entry and exit zones around the loop.
+
+## Twenty-four layers on disk, forty-eight steps in flight
+
+![Three-zone blueprint of Inkling-2-Mini-Base showing input token IDs entering a 6-layer Prelude run once to produce pre_hs, a 12-layer Recurrent Core split into Block 2 and Block 3 looped for 3 silent passes (36 layer-steps), and a 6-layer Coda run once into the LM Head for 48 effective layer-steps total.](/blog/looped-transformer-architecture/02_inkling_three_zone_blueprint.png)
+
+`Inkling-2-Mini-Base` solves the entry-and-exit mismatch by carving its `24` physical layers into four 6-layer blocks across three distinct zones (`loop_layer_index_start = 6`, `loop_layer_index_end = 18`, `loop_num_passes = 3`):
+
+1. **Prelude (`layers[0:6]`, Block 1, run 1x):** Maps integer token IDs from a `201,024`-entry normalized embedding table into `[B, T, 2304]` (batch size `B`, sequence length `T`, hidden width `2,304`) and builds local context across six layers.
+2. **Recurrent Core (`layers[6:18]`, Block 2 `[6:12]` + Block 3 `[12:18]`, run 3x):** Twelve physical layers that execute three consecutive passes (`12 x 3 = 36` layer-steps), refining the representation silently in `2,304`-d space.
+3. **Coda (`layers[18:24]`, Block 4, run 1x):** Six exit layers that reshape Pass 3's final latent vector for an untied linear readout (`2,304 -> 200,058` vocabulary tokens), capped smoothly with `30 * tanh(logits / 30)`.
+
+Inside every 6-layer block, the layers share the same internal layout. The first five layers use sliding-window grouped-query attention (`1,024`-token window, `24` query heads sharing `8` key-value heads of dimension `128`) paired with short 4-token causal `conv1d` filters, while every sixth layer (`layers 5, 11, 17, 23`) switches to full-context attention up to `1,048,576` tokens. Each layer's feed-forward network is a Sparse Mixture-of-Experts block (`Inkling2LoopSparseMoeBlock`) with `128` routed experts (`top-8` sigmoid routing, intermediate width `1,152`), giving the checkpoint `26.4B` total parameters while activating roughly `2.6B` parameters on any single pass. We will break down MoE routing mechanics in a separate post and keep our eyes on the loop wiring here.
+
+Counting the steps gives `6 + (12 x 3) + 6 = 48` effective layer executions per token. Now look at the first trap waiting inside that middle loop: if Pass 1 exits Layer 17 and you feed that vector directly back into Layer 6 to begin Pass 2, Layer 6 suddenly receives a late-stage vector with a completely different scale and feature mix than the Prelude output it saw on Pass 1.
+
+## Starting every pass from the same anchor
+
+![Unrolled view of Pass 1, Pass 2, and Pass 3 showing each pass restarting at Layer 6 from the saved pre_loop_hidden_states anchor at the bottom rather than chaining end-to-start, while completed Block 2 and Block 3 snapshots travel sideways into the next pass through a message highway.](/blog/looped-transformer-architecture/03_unrolled_passes_anchored_residual.png)
+
+Inkling avoids residual drift with a small, clean rule in `Inkling2LoopTextModel.forward`: Pass 2 and Pass 3 do not start from Pass 1's output. Every single pass resets its bottom input back to the saved Prelude exit, `pre_loop_hidden_states`.
+
+Think of rereading a dense paragraph in a textbook. On your second read, you do not read your own messy margin notes in place of the paragraph; your eyes go back to line one of the printed text while holding what you noticed on the first read in working memory.
+
+Here is the core loop flow simplified directly from `Inkling2LoopTextModel.forward`:
+
+```python
+# 1. Prelude: run layers[0:6] once and save the clean anchor
+for layer in self.layers[:6]:
+    hidden_states, block_states = run_layer(layer, hidden_states, block_states)
+
+pre_loop_hidden_states = hidden_states      # [B, T, 2304]
+pre_loop_block_states = block_states        # saved block boundary snapshots
+n_pre = pre_loop_block_states.shape[-2]
+
+# 2. Pass 1 (loop_idx = 0): run layers[6:18] with no cross-pass messages yet
+for layer in self.layers[6:18]:
+    hidden_states, block_states = run_layer(
+        layer, hidden_states, block_states, messages=None
+    )
+
+# 3. Passes 2 and 3: harvest previous pass snapshots, then RESET to the anchor
+for loop_idx in range(1, 3):                # loop_idx = 1 (Pass 2), 2 (Pass 3)
+    prev_block_states = block_states[..., n_pre + 1 :, :]   # Pass (p-1) Block 2 exit
+    prev_hidden_states = hidden_states                      # Pass (p-1) Block 3 exit
+
+    # Reset the floor back to Prelude's clean exit
+    hidden_states = pre_loop_hidden_states
+    block_states = pre_loop_block_states
+
+    for loop_layer_idx, layer in enumerate(self.layers[6:18]):
+        messages = self.message_input(
+            prev_block_states, prev_hidden_states, loop_layer_idx
+        )
+        hidden_states, block_states = run_layer(
+            layer, hidden_states, block_states, messages=messages, loop_idx=loop_idx
+        )
+```
+
+Notice what happens at the top of `for loop_idx in range(1, 3)`. Before wiping `hidden_states` back to `pre_loop_hidden_states`, the model grabs two snapshots from the completed pass: `prev_block_states` (captured at the Block 2 boundary when leaving Layer 11 into Layer 12) and `prev_hidden_states` (the final Block 3 output leaving Layer 17).
+
+That keeps Layer 6 grounded on the same clean Prelude representation on all three passes. It also introduces the next routing problem: the previous pass left behind multiple block snapshots, and an early layer like Layer 7 may need a different blend of those snapshots than Layer 16, or even a different blend for its attention queries versus its feed-forward block.
+
+## Picking from the previous pass
+
+![Diagram of Inkling2LoopMessageAttentionResidual showing the previous pass Block 2 and Block 3 snapshots stacked and normalized into S_prev of shape [B, T, 2, 2304], scored by 4 learned query vectors per loop layer via scaled dot-product softmax to produce 4 distinct 2,304-d messages for Q, K, V, and MLP.](/blog/looped-transformer-architecture/04_message_input_state_router.png)
+
+Instead of hardcoding "every layer reads the final tensor of the previous pass," Inkling runs a miniature attention lookup *across depth* using `self.message_input` (`Inkling2LoopMessageAttentionResidual`).
+
+Standard attention looks sideways across earlier words in a sentence. Depth attention (often called an Attention-Residual block) looks *backward across earlier block snapshots* at the exact same token position, asking which stage of the previous pass holds the most useful signal right now.
+
+`self.message_input` stores a single parameter tensor `query` of shape `[12, 4, 2304]`: four learned `2,304`-dimensional query vectors (`Q`, `K`, `V`, and `MLP`) for each of the `12` core layers (`48` learned queries in total, initialized at zero in FP32). On Pass 2 and Pass 3, calling `self.message_input(prev_block_states, prev_hidden_states, loop_layer_idx)` executes four tidy steps:
+
+```python
+class Inkling2LoopMessageAttentionResidual(nn.Module):
+    def __init__(self, config):
+        super().__init__()
+        # 12 core layers x 4 destinations (Q, K, V, MLP) x 2304 hidden width
+        self.query = nn.Parameter(torch.zeros(12, 4, 2304, dtype=torch.float32))
+        self.norm = Inkling2LoopUnweightedRMSNorm()
+
+    def forward(self, prev_block_states, prev_hidden_states, loop_layer_idx):
+        # 1. Stack previous pass snapshots along a depth axis: [B, T, S_prev, 2304]
+        stacked = torch.cat(
+            [prev_block_states, prev_hidden_states.unsqueeze(-2)], dim=-2
+        ).float()
+        stacked = self.norm(stacked)  # RMSNorm without learned scale weights
+
+        # 2. Fetch this layer's 4 learned queries: [4, 2304] -> [B, T, 4, 2304]
+        q = self.query[loop_layer_idx].float().expand(*stacked.shape[:-2], -1, -1)
+
+        # 3. Softmax over the previous pass's block snapshots (scale = 1 / sqrt(2304) = 1/48)
+        scores = torch.matmul(q, stacked.transpose(-1, -2)) * (2304 ** -0.5)
+        beta = torch.softmax(scores, dim=-1)                # [B, T, 4, S_prev]
+
+        # 4. Weighted sum -> 4 custom messages [B, T, 4, 2304]
+        return torch.matmul(beta, stacked)
+```
+
+*(Within a single pass, Inkling uses a sibling module, `Inkling2LoopBlockAttentionResidual`, to let layers pool across earlier block boundaries too, including `final_input` right before the output norm.)*
+
+Out comes `messages` with shape `[B, T, 4, 2304]`, which the layer unpacks into four dedicated `2,304`-d vectors: `query_message`, `key_message`, `value_message`, and `mlp_message`. Now the layer holds two vectors at each sub-step: its current-pass state `h` and a tailored message `msg` from the last pass. Adding them together blindly (`h + msg`) would force every coordinate to accept the old pass at full volume, even where the new pass needs to overwrite a bad first impression.
+
+## Four valves inside each core layer
+
+![Zoomed architecture diagram of a single Recurrent Core layer showing four Inkling2LoopMessageGate valves sitting ahead of Q, K, V, and the Sparse MoE FFN, with an inset breaking down the rank-64 bottleneck that computes forget_gate and message_gate to blend (1 - f) * h + m * msg.](/blog/looped-transformer-architecture/05_inside_one_core_layer_4_gates.png)
+
+To control what survives from Pass `p - 1` and what gets replaced on Pass `p`, every layer in `layers[6:18]` installs four `Inkling2LoopMessageGate` modules:
+
+- `q_message_gate` (sits right ahead of the attention Query projection)
+- `k_message_gate` (sits right ahead of the attention Key projection)
+- `v_message_gate` (sits right ahead of the attention Value projection)
+- `mlp_message_gate` (sits right ahead of the Sparse MoE feed-forward block)
+
+Four valves per layer across twelve looped layers gives `48` message gates in the Recurrent Core. On Pass 1, `messages` is `None`, so all 48 valves step out of the way and let `h` pass untouched. On Pass 2 and Pass 3, each valve inspects both vectors side by side and decides, coordinate by coordinate across all `2,304` dimensions, how much of the current state `h` to erase and how much of `msg` to inject.
+
+To keep 48 per-coordinate gates from bloating the parameter count, each gate routes through a `64`-dimensional low-rank bottleneck (`loop_gate_rank = 64`) in FP32:
+
+```python
+class Inkling2LoopMessageGate(nn.Module):
+    def __init__(self, config):
+        super().__init__()
+        self.norm = Inkling2LoopUnweightedRMSNorm(eps=config.rms_norm_eps)
+        self.down_proj = nn.Linear(2 * 2304, 64, bias=False)
+        self.forget_gate_proj = nn.Linear(64, 2304, bias=False, dtype=torch.float32)
+        self.message_gate_proj = nn.Linear(64, 2304, bias=False, dtype=torch.float32)
+
+    def forward(self, hidden_states: torch.Tensor, message: torch.Tensor) -> torch.Tensor:
+        h, msg = hidden_states.float(), message.float()
+
+        # Concatenate normalized h and normalized msg: [B, T, 4608] -> [B, T, 64]
+        joint = torch.cat([self.norm(h), self.norm(msg)], dim=-1)
+        z = self.down_proj(joint.to(self.down_proj.weight.dtype)).float()
+
+        # Two tanh dials in (-1, +1) across all 2,304 coordinates
+        forget_gate = torch.tanh(self.forget_gate_proj(z))
+        message_gate = torch.tanh(self.message_gate_proj(z))
+
+        return (1.0 - forget_gate) * h + message_gate * msg
+```
+
+Two details in those twelve lines do a lot of quiet work:
+
+- **Zero-change startup:** When `forget_gate` and `message_gate` are near `0`, `(1 - 0) * h + 0 * msg` reduces cleanly to `h`, so a pass starts out acting like Pass 1 and opens specific coordinates only where cross-pass updates lower training loss.
+- **Signed injection via `tanh`:** Unlike a `[0, 1]` sigmoid gate that can only add positive fractions, `tanh` spans `(-1, +1)`. A gate can add a feature from Pass 1, subtract it to cancel an earlier guess, or amplify `h` when `forget_gate < 0`.
+
+Each single valve has `(4608 x 64) + (64 x 2304) + (64 x 2304) = 589,824` weights, so all 48 valves combined add `28.3M` parameters (`0.11%` of the `26.4B` model).
+
+Up to here, we have traced a prompt sitting in memory all at once. One snag remains when the model starts generating an answer one word at a time: Pass 1, Pass 2, and Pass 3 run through the exact same twelve `self_attn` objects. If Pass 3 overwrote Pass 1's cached Keys and Values on token 10, token 11's Pass 1 would end up attending to Pass 3 representations from the past.
+
+## Forty-eight KV-cache slots and the Coda exit
+
+![Diagram of autoregressive generation showing DynamicCache expanded from 24 to 48 pass-isolated cache slots (Prelude 0..5, Pass 1 6..17, Coda 18..23, Pass 2 24..35 via offset +18, Pass 3 36..47 via offset +30) so each pass attends strictly to its own historical KV states before Coda layers 18..23 project the final hidden vector to next-token probabilities.](/blog/looped-transformer-architecture/06_autoregressive_kv_and_coda_exit.png)
+
+Remember the split from the table at the top: looping shares **weights**, while **activations and KV cache** still happen 48 times per token.
+
+The first time `Inkling2LoopTextModel.forward` sees an initialized `DynamicCache` with `24` layer slots, lines `204–208` immediately clone the twelve core cache slots twice (once for Pass 2 and once for Pass 3), expanding `cache.layers` from `24` entries to `48` independent cache slots that hold both attention Key/Value tensors and the 4-token rolling states for the short causal `conv1d` filters:
+
+```python
+# Inside Inkling2LoopTextModel.forward when use_cache=True:
+if cache is not None and len(cache.layers) == 24:
+    loop_cache_layers = cache.layers[6:18]                  # 12 core cache objects
+    cache.layers += [
+        copy.deepcopy(layer)
+        for layer in loop_cache_layers * (3 - 1)            # +24 slots -> 48 total
+    ]
+
+# Pass 1 uses cache_offset = 0   -> writes/reads slots 6..17
+# Pass 2 uses cache_offset = +18 -> writes/reads slots 24..35  (24 + 0*12 - 6)
+# Pass 3 uses cache_offset = +30 -> writes/reads slots 36..47  (24 + 1*12 - 6)
+```
+
+Here is how all 48 cache slots map across a single generated token:
+
+| Cache slots | Physical layers | `cache_offset` | What lives there |
+| ----------- | --------------- | -------------- | ---------------- |
+| `0 .. 5` | `layers[0:6]` | `0` | Prelude KV + `conv1d` history (run once) |
+| `6 .. 17` | `layers[6:18]` | `0` | Recurrent Core Pass 1 history |
+| `18 .. 23` | `layers[18:24]` | `0` | Coda KV + `conv1d` history (run once) |
+| `24 .. 35` | `layers[6:18]` | `+18` | Recurrent Core Pass 2 history |
+| `36 .. 47` | `layers[6:18]` | `+30` | Recurrent Core Pass 3 history |
+
+That `cache_offset` trick keeps the timeline clean. When token `t` is halfway through Pass 2 at physical Layer 8, `8 + 18 = 26`, so its attention heads read and append strictly inside slot `26`, seeing earlier tokens `1 .. t - 1` *as they looked during Pass 2*. Pass 1 never pollutes Pass 2's history, and Pass 3 gets a dedicated third-draft history of the entire conversation.
+
+Once Pass 3 exits Layer 17, the loop is over. The final `[B, T, 2304]` vector steps into Coda (`layers[18:24]`), passes through `final_input` (one last depth-attention pool across the saved block boundaries) and `RMSNorm`, multiplies against the untied `lm_head` matrix (`2,304 -> 200,058`), and passes through the `30 * tanh(logits / 30)` softcap to sample the next spoken token.
+
+## Where that leaves the mental model
+
+A looped transformer does not save per-token FLOPs or shrink the KV cache compared to a 48-layer model of the same width; you still pay for 48 layer evaluations and 48 cache slots on every token you generate. What you save is half the layer weight footprint in memory, while giving every token three structured rounds of continuous vector revision (anchored to Prelude, routed by `message_input`, and metered through 48 low-rank `tanh` valves) before it has to commit to a word.
+
+Twenty-four layers on disk, forty-eight steps of work in flight, and all of the rough drafts stay quiet inside `2,304` numbers until Coda decides the word is ready.
+
+Once you see how these 3 passes and 48 message gates are wired in PyTorch, an obvious question comes up: what happens if you override `loop_num_passes = 3` at inference time and force that middle loop to spin 10 or 30 times instead? That is the subject of the next post.
