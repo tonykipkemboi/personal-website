@@ -1,7 +1,8 @@
 @import 'tailwindcss';
 
 :root {
-  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-newsreader), ui-serif, Georgia, serif;
   --font-mono:
     var(--font-geist-mono), ui-monospace, 'SFMono-Regular', monospace;
 }
@@ -13,26 +14,60 @@
 html {
   min-width: 360px;
   color-scheme: light;
+  font-size: 15px;
 }
 
 body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  font-feature-settings:
+    'cv11' 1,
+    'ss01' 1;
+  letter-spacing: -0.006em;
 }
 
 ::selection {
-  background-color: #0a0a0a;
+  background-color: #171717;
   color: #ffffff;
 }
 
+/* Subtle serif italic accent, used for a phrase or two per page. */
+.accent,
+em.accent {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-size: 1.06em;
+}
+
+/* Quiet underlined link used inside running text. */
+.link {
+  color: #171717;
+  text-decoration: underline;
+  text-decoration-color: #d4d4d4;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+.link:hover {
+  text-decoration-color: #171717;
+}
+
 /* ---------- Article / prose ---------- */
+.prose {
+  font-size: 1.0667rem; /* 16px on a 15px root */
+  line-height: 1.75;
+  color: #525252;
+}
+
 .prose .anchor {
   @apply absolute invisible no-underline;
 
   margin-left: -1em;
   padding-right: 0.5em;
   width: 80%;
-  max-width: 700px;
+  max-width: 640px;
   cursor: pointer;
 }
 
@@ -41,7 +76,16 @@ body {
 }
 
 .prose a {
-  @apply underline transition-colors decoration-blue-300 underline-offset-2 decoration-[0.1em];
+  color: #171717;
+  text-decoration: underline;
+  text-decoration-color: #d4d4d4;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.15s ease;
+}
+
+.prose a:hover {
+  text-decoration-color: #171717;
 }
 
 .prose .anchor:after {
@@ -58,39 +102,52 @@ body {
 }
 
 .prose p {
-  @apply my-5 leading-relaxed text-neutral-700;
+  @apply my-5;
 }
 
 .prose h1 {
-  @apply text-4xl font-medium tracking-tight mt-8 mb-3 scroll-mt-24 text-neutral-900;
-}
-
-.prose h2 {
   @apply text-2xl font-medium tracking-tight mt-10 mb-3 scroll-mt-24 text-neutral-900;
 }
 
+.prose h2 {
+  @apply text-lg font-medium tracking-tight mt-12 mb-3 scroll-mt-24 text-neutral-900;
+}
+
 .prose h3 {
-  @apply text-xl font-medium tracking-tight mt-8 mb-2 scroll-mt-24 text-neutral-900;
+  @apply text-base font-medium mt-8 mb-2 scroll-mt-24 text-neutral-900;
 }
 
 .prose h4 {
-  @apply text-lg font-medium tracking-tight mt-6 mb-2 scroll-mt-24 text-neutral-900;
+  @apply text-base font-medium mt-6 mb-2 scroll-mt-24 text-neutral-700;
 }
 
 .prose strong {
   @apply font-medium text-neutral-900;
 }
 
+.prose em {
+  font-family: var(--font-serif);
+  font-size: 1.05em;
+}
+
 .prose ul {
-  @apply list-disc pl-6 my-5 text-neutral-700;
+  @apply list-disc pl-5 my-5 marker:text-neutral-300;
 }
 
 .prose ol {
-  @apply list-decimal pl-6 my-5 text-neutral-700;
+  @apply list-decimal pl-5 my-5 marker:text-neutral-400;
+}
+
+.prose li {
+  @apply my-1.5;
+}
+
+.prose hr {
+  @apply my-12 border-neutral-100;
 }
 
 .prose blockquote {
-  @apply border-l-2 border-neutral-900 pl-5 my-6 text-neutral-900 not-italic;
+  @apply border-l border-neutral-300 pl-5 my-6 text-neutral-700;
 }
 
 .prose > :first-child {

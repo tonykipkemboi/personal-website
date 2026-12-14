@@ -26,8 +26,8 @@ export const metadata: Metadata = {
   },
 }
 
-const SHELL = 'mx-auto w-full max-w-[1240px] px-6 sm:px-10 lg:px-20'
-const LABEL = 'text-xs font-medium uppercase tracking-[0.18em] text-neutral-400'
+const SHELL = 'mx-auto w-full max-w-[640px] px-6'
+const LABEL = 'text-[13px] font-medium text-neutral-900'
 
 export default async function Page() {
   const courses = await getCourses()
@@ -35,10 +35,10 @@ export default async function Page() {
   return (
     <section className={`${SHELL} pt-10 pb-24`}>
       <span className={LABEL}>Learning</span>
-      <h1 className="mt-5 text-[clamp(2.25rem,4.5vw,3.75rem)] font-medium leading-[1.05] tracking-[-0.035em] text-[#0a0a0a]">
+      <h1 className="mt-5 text-[1.6rem] font-medium leading-tight tracking-[-0.02em] text-neutral-900">
         Guides from what I am learning
       </h1>
-      <p className="mt-5 max-w-[620px] text-lg leading-relaxed text-neutral-500">
+      <p className="mt-5 max-w-[620px] leading-relaxed text-neutral-500">
         These are the notes I wish I had at the start: small courses, mental
         models, diagrams, and practical tradeoffs from things I am actively
         learning or building.
@@ -53,15 +53,15 @@ export default async function Page() {
             <Link
               key={course.metadata.slug}
               href={`/learn/${course.metadata.slug}`}
-              className="group block border-t border-neutral-200 py-7"
+              className="group block border-t border-neutral-100 py-4"
             >
               <div className="flex flex-col gap-5 md:flex-row md:items-start md:justify-between md:gap-10">
-                <div className="max-w-[720px]">
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs font-medium uppercase tracking-[0.16em] text-neutral-400">
+                <div className="">
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px] text-neutral-400">
                     <span>{course.metadata.level}</span>
                     <span>{course.metadata.status}</span>
                   </div>
-                  <h2 className="mt-3 text-2xl font-medium tracking-tight text-[#0a0a0a] transition-opacity group-hover:opacity-60">
+                  <h2 className="mt-3 text-2xl font-medium tracking-tight text-neutral-900 transition-opacity group-hover:opacity-60">
                     {course.metadata.title}
                   </h2>
                   <p className="mt-3 max-w-[620px] text-base leading-relaxed text-neutral-500">

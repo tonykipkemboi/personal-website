@@ -7,9 +7,9 @@ export const metadata: Metadata = {
 
 export default function PrivacyPage() {
   return (
-    <section className="mx-auto w-full max-w-[760px] space-y-8 px-6 pt-10 pb-24 sm:px-10">
+    <section className="mx-auto w-full space-y-8 px-6 pt-10 pb-24 sm:px-10">
       <div>
-        <h1 className="mb-2 text-3xl font-medium tracking-tight text-[#0a0a0a]">
+        <h1 className="mb-2 text-3xl font-medium tracking-tight text-neutral-900">
           Privacy Policy
         </h1>
         <p className="text-neutral-500">Last updated: April 15, 2025</p>

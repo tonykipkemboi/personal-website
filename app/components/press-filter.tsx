@@ -44,8 +44,8 @@ export function FilteredAppearances({
           onClick={() => setSelectedType(null)}
           className={`text-sm transition-colors ${
             selectedType === null
-              ? 'border-b border-[#0a0a0a] pb-0.5 text-[#0a0a0a]'
-              : 'text-neutral-400 hover:text-[#0a0a0a]'
+              ? 'border-b border-neutral-900 pb-0.5 text-neutral-900'
+              : 'text-neutral-400 hover:text-neutral-900'
           }`}
         >
           All
@@ -56,8 +56,8 @@ export function FilteredAppearances({
             onClick={() => setSelectedType(type === selectedType ? null : type)}
             className={`text-sm transition-colors ${
               selectedType === type
-                ? 'border-b border-[#0a0a0a] pb-0.5 text-[#0a0a0a]'
-                : 'text-neutral-400 hover:text-[#0a0a0a]'
+                ? 'border-b border-neutral-900 pb-0.5 text-neutral-900'
+                : 'text-neutral-400 hover:text-neutral-900'
             }`}
           >
             {capitalizeFirst(type)}s
@@ -73,7 +73,7 @@ export function FilteredAppearances({
             href={a.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="group flex items-center gap-6 border-t border-neutral-200 py-5"
+            className="group flex items-center gap-6 border-t border-neutral-100 py-3"
           >
             <time
               dateTime={a.date}
@@ -81,7 +81,7 @@ export function FilteredAppearances({
             >
               {formatDate(a.date)}
             </time>
-            <span className="flex-1 text-[18px] tracking-tight text-[#0a0a0a] transition-opacity group-hover:opacity-60">
+            <span className="flex-1 text-neutral-900 transition-opacity group-hover:opacity-60">
               {a.title}
             </span>
             <span className="hidden shrink-0 text-right text-[13px] text-neutral-400 sm:block">
@@ -91,7 +91,7 @@ export function FilteredAppearances({
         ))}
 
         {filtered.length === 0 && (
-          <p className="border-t border-neutral-200 py-10 text-center text-neutral-400">
+          <p className="border-t border-neutral-100 py-10 text-center text-neutral-400">
             No appearances found for that type.
           </p>
         )}

@@ -15,11 +15,8 @@ type BlogPost = {
 }
 
 function formatDate(date: string) {
-  return new Date(date).toLocaleDateString('en-US', {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric',
-  })
+  const d = new Date(date.includes('T') ? date : `${date}T00:00:00`)
+  return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
 }
 
 export function BlogSearch({ posts }: { posts: BlogPost[] }) {
@@ -42,53 +39,43 @@ export function BlogSearch({ posts }: { posts: BlogPost[] }) {
 
   return (
     <div>
-      {/* Search */}
-      <div className="relative mb-6">
-        <svg
-          className="pointer-events-none absolute left-0 top-1/2 h-4 w-4 -translate-y-1/2 text-neutral-400"
-          fill="none"
-          stroke="currentColor"
-          viewBox="0 0 24 24"
-          aria-hidden="true"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"
-          />
-        </svg>
-        <input
-          type="text"
-          name="search"
-          placeholder="Search field notes..."
-          autoComplete="off"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          className="w-full border-b border-neutral-200 bg-transparent py-3 pl-7 text-base text-[#0a0a0a] placeholder:text-neutral-400 focus:border-[#0a0a0a] focus:outline-none"
-        />
-      </div>
+      <label htmlFor="blog-search" className="sr-only">
+        Search writing
+      </label>
+      <input
+        id="blog-search"
+        type="text"
+        name="search"
+        placeholder="Search…"
+        autoComplete="off"
+        value={query}
+        onChange={(e) => setQuery(e.target.value)}
+        className="w-full border-b border-neutral-200 bg-transparent py-2 text-neutral-900 placeholder:text-neutral-400 focus:border-neutral-900 focus:outline-none"
+      />
 
-      {/* Category filters */}
-      <div className="mb-2 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="mt-4 flex flex-wrap items-baseline gap-x-4 gap-y-2 text-[13px]">
         <button
+          type="button"
           onClick={() => setCategory(null)}
-          className={`text-sm transition-colors ${
+          aria-pressed={category === null}
+          className={`transition-colors ${
             category === null
-              ? 'border-b border-[#0a0a0a] pb-0.5 text-[#0a0a0a]'
-              : 'text-neutral-400 hover:text-[#0a0a0a]'
+              ? 'text-neutral-900'
+              : 'text-neutral-400 hover:text-neutral-900'
           }`}
         >
           All
         </button>
         {categories.map((c) => (
           <button
+            type="button"
             key={c}
             onClick={() => setCategory(c === category ? null : c)}
-            className={`text-sm transition-colors ${
+            aria-pressed={category === c}
+            className={`transition-colors ${
               category === c
-                ? 'border-b border-[#0a0a0a] pb-0.5 text-[#0a0a0a]'
-                : 'text-neutral-400 hover:text-[#0a0a0a]'
+                ? 'text-neutral-900'
+                : 'text-neutral-400 hover:text-neutral-900'
             }`}
           >
             {c}
@@ -96,37 +83,32 @@ export function BlogSearch({ posts }: { posts: BlogPost[] }) {
         ))}
       </div>
 
-      {/* List */}
-      <div className="mt-4">
+      <ul className="mt-8">
         {filtered.map((post) => (
-          <Link
-            key={post.slug}
-            href={`/blog/${post.slug}`}
-            className="group flex items-center gap-6 border-t border-neutral-200 py-5"
-          >
-            <time
-              dateTime={post.metadata.publishedAt}
-              className="w-28 shrink-0 text-sm tabular-nums text-neutral-400"
+          <li key={post.slug}>
+            <Link
+              href={`/blog/${post.slug}`}
+              className="group flex items-baseline justify-between gap-6 border-t border-neutral-100 py-3"
             >
-              {formatDate(post.metadata.publishedAt)}
-            </time>
-            <span className="flex-1 text-[18px] tracking-tight text-[#0a0a0a] transition-opacity group-hover:opacity-60">
-              {post.metadata.title}
-            </span>
-            {post.metadata.category && (
-              <span className="hidden shrink-0 text-right text-[13px] text-neutral-400 sm:block">
-                {post.metadata.category}
+              <span className="text-neutral-900 transition-colors group-hover:text-neutral-500">
+                {post.metadata.title}
               </span>
-            )}
-          </Link>
+              <time
+                dateTime={post.metadata.publishedAt}
+                className="shrink-0 text-[13px] tabular-nums text-neutral-400"
+              >
+                {formatDate(post.metadata.publishedAt)}
+              </time>
+            </Link>
+          </li>
         ))}
+      </ul>
 
-        {filtered.length === 0 && (
-          <p className="border-t border-neutral-200 py-10 text-center text-neutral-400">
-            No field notes found.
-          </p>
-        )}
-      </div>
+      {filtered.length === 0 && (
+        <p className="border-t border-neutral-100 py-8 text-neutral-400">
+          Nothing matches that yet.
+        </p>
+      )}
     </div>
   )
 }

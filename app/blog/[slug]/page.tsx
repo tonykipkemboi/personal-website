@@ -1,6 +1,5 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import Image from 'next/image'
 import { CustomMDX } from 'app/components/mdx'
 import { Comments } from 'app/components/comments'
 import {
@@ -10,6 +9,8 @@ import {
   getPostOgImage,
   getPostOgCard,
   getPostDateModified,
+  getRelatedPosts,
+  formatMonthYear,
 } from 'app/blog/utils'
 import { baseUrl } from 'app/sitemap'
 import { skillsPluginsFaqs } from '../posts/agent-skills-and-plugins-explained.faq'
@@ -96,6 +97,10 @@ export default async function BlogPost({ params }: PageParams) {
   const readingTime = calculateReadingTime(post.content)
   const category = post.metadata.category
   const faqs = faqsBySlug[post.slug]
+  const related = await getRelatedPosts(post.slug, 3)
+  const index = posts.findIndex((p) => p.slug === post.slug)
+  const newer = index > 0 ? posts[index - 1] : null
+  const older = index < posts.length - 1 ? posts[index + 1] : null
 
   const jsonLd = {
     '@context': 'https://schema.org',
@@ -150,7 +155,7 @@ export default async function BlogPost({ params }: PageParams) {
   }
 
   return (
-    <section className="mx-auto w-full max-w-[720px] px-6 pt-10 pb-20 sm:px-8">
+    <section className="mx-auto w-full max-w-[640px] px-6 pt-16 pb-16">
       <script
         type="application/ld+json"
         suppressHydrationWarning
@@ -164,50 +169,37 @@ export default async function BlogPost({ params }: PageParams) {
         />
       )}
 
-      <Link
-        href="/blog"
-        className="text-sm text-neutral-400 transition-colors hover:text-[#0a0a0a]"
-      >
-        ← All writing
-      </Link>
-
-      {category && (
-        <Link
-          href={`/blog/category/${category.toLowerCase().replace(/\s+/g, '-')}`}
-          className="mt-7 block text-xs font-medium uppercase tracking-[0.18em] text-neutral-400 transition-colors hover:text-[#0a0a0a]"
-        >
-          {category}
-        </Link>
-      )}
-
       {post.metadata.draft === 'true' && (
-        <p className="mt-6 rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+        <p className="mb-8 rounded border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
           Draft preview · Visible only in local development
         </p>
       )}
 
-      <h1 className="mt-4 text-[clamp(2rem,4vw,2.875rem)] font-medium leading-[1.1] tracking-[-0.03em] text-[#0a0a0a]">
-        {post.metadata.title}
-      </h1>
+      <header>
+        <h1 className="title text-[1.6rem] font-medium leading-tight tracking-[-0.02em] text-neutral-900">
+          {post.metadata.title}
+        </h1>
+        <p className="mt-3 flex flex-wrap items-baseline gap-x-2 text-[13px] text-neutral-400">
+          <time dateTime={post.metadata.publishedAt}>
+            {formatDate(post.metadata.publishedAt)}
+          </time>
+          <span aria-hidden="true">·</span>
+          <span>{readingTime} min read</span>
+          {category && (
+            <>
+              <span aria-hidden="true">·</span>
+              <Link
+                href={`/blog/category/${category.toLowerCase().replace(/\s+/g, '-')}`}
+                className="transition-colors hover:text-neutral-900"
+              >
+                {category}
+              </Link>
+            </>
+          )}
+        </p>
+      </header>
 
-      <div className="mt-6 flex items-center gap-3 text-sm text-neutral-500">
-        <Image
-          src="/headshot.jpg"
-          alt="Tony Kipkemboi"
-          width={28}
-          height={28}
-          className="rounded-full object-cover"
-        />
-        <span className="text-[#0a0a0a]">Tony Kipkemboi</span>
-        <span className="text-neutral-300">·</span>
-        <time dateTime={post.metadata.publishedAt}>
-          {formatDate(post.metadata.publishedAt)}
-        </time>
-        <span className="text-neutral-300">·</span>
-        <span>{readingTime} min read</span>
-      </div>
-
-      <article className="prose mt-12">
+      <article className="prose mt-10">
         <CustomMDX source={post.content} />
       </article>
 
@@ -223,25 +215,72 @@ export default async function BlogPost({ params }: PageParams) {
         </section>
       )}
 
-      <div className="mt-12 flex items-center justify-between border-t border-neutral-200 pt-8">
-        <span className="text-sm text-neutral-400">Thanks for reading.</span>
-        <Link
-          href="/blog"
-          className="text-sm text-[#0a0a0a] transition-opacity hover:opacity-60"
-        >
-          ← All writing
-        </Link>
-      </div>
+      {related.length > 0 && (
+        <nav aria-label="Related writing" className="mt-16">
+          <h2 className="mb-4 font-medium text-neutral-900">
+            Keep <span className="accent">reading</span>
+          </h2>
+          <ul>
+            {related.map((p) => (
+              <li key={p.slug}>
+                <Link
+                  href={`/blog/${p.slug}`}
+                  className="group flex items-baseline justify-between gap-6 border-t border-neutral-100 py-3"
+                >
+                  <span className="text-neutral-900 transition-colors group-hover:text-neutral-500">
+                    {p.metadata.title}
+                  </span>
+                  <time
+                    dateTime={p.metadata.publishedAt}
+                    className="shrink-0 text-[13px] tabular-nums text-neutral-400"
+                  >
+                    {formatMonthYear(p.metadata.publishedAt)}
+                  </time>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+      )}
+
+      <nav
+        aria-label="Older and newer posts"
+        className="mt-10 flex flex-col gap-3 border-t border-neutral-100 pt-6 text-neutral-400 sm:flex-row sm:justify-between"
+      >
+        {older ? (
+          <Link
+            href={`/blog/${older.slug}`}
+            className="transition-colors hover:text-neutral-900"
+          >
+            ← {older.metadata.title}
+          </Link>
+        ) : (
+          <span />
+        )}
+        {newer ? (
+          <Link
+            href={`/blog/${newer.slug}`}
+            className="transition-colors hover:text-neutral-900 sm:text-right"
+          >
+            {newer.metadata.title} →
+          </Link>
+        ) : (
+          <Link
+            href="/blog"
+            className="transition-colors hover:text-neutral-900 sm:text-right"
+          >
+            All writing →
+          </Link>
+        )}
+      </nav>
 
       <div className="mt-16">
-        <div className="mb-6 flex items-end justify-between">
-          <h2 className="text-2xl font-medium tracking-tight text-[#0a0a0a]">
-            Discussion
-          </h2>
-          <span className="text-[13px] text-neutral-400">
+        <h2 className="mb-6 font-medium text-neutral-900">
+          Discussion{' '}
+          <span className="font-normal text-neutral-400">
             via GitHub Discussions
           </span>
-        </div>
+        </h2>
         <Comments />
       </div>
     </section>
