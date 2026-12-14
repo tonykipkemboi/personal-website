@@ -141,6 +141,64 @@ export async function getBlogPosts() {
   })
 }
 
+/** URL slug for a tag. Kept identical to the slugs already in the sitemap. */
+export function tagToSlug(tag: string) {
+  return tag.toLowerCase().replace(/\s+/g, '-')
+}
+
+/**
+ * Resolve a tag page slug back to posts. Compares slugs (not names) so tags
+ * that contain hyphens, like "Fine-tuning" or "Self-Hosting", still match.
+ */
+export async function getTagBySlug(slug: string) {
+  const wanted = decodeURIComponent(slug).toLowerCase()
+  const tags = await getAllTags()
+  const name = tags.find((t) => tagToSlug(t) === wanted)
+  if (!name)
+    return { name: null, posts: [] as Awaited<ReturnType<typeof getBlogPosts>> }
+  const posts = (await getBlogPosts()).filter((post) =>
+    post.metadata.tags?.some((t) => tagToSlug(t) === wanted)
+  )
+  return { name, posts }
+}
+
+/** Up to `limit` other posts, ranked by shared tags, then same category, then recency. */
+export async function getRelatedPosts(slug: string, limit = 3) {
+  const posts = await getBlogPosts()
+  const current = posts.find((p) => p.slug === slug)
+  if (!current) return []
+  const tags = new Set(
+    (current.metadata.tags || []).map((t) => t.toLowerCase())
+  )
+  return posts
+    .filter((p) => p.slug !== slug)
+    .map((p) => {
+      const shared = (p.metadata.tags || []).filter((t) =>
+        tags.has(t.toLowerCase())
+      ).length
+      const sameCategory =
+        current.metadata.category &&
+        p.metadata.category === current.metadata.category
+          ? 1
+          : 0
+      return { post: p, score: shared * 2 + sameCategory }
+    })
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        new Date(b.post.metadata.publishedAt).getTime() -
+          new Date(a.post.metadata.publishedAt).getTime()
+    )
+    .slice(0, limit)
+    .map((r) => r.post)
+}
+
+/** "Oct 2026" style date for compact lists. */
+export function formatMonthYear(date: string) {
+  const d = new Date(date.includes('T') ? date : `${date}T00:00:00`)
+  return d.toLocaleDateString('en-US', { month: 'short', year: 'numeric' })
+}
+
 export async function getBlogPostsByTag(tag: string) {
   const posts = await getBlogPosts()
   return posts.filter((post) =>

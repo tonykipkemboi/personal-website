@@ -86,13 +86,9 @@ function Code({ children, className, ...props }) {
 
 export function AiOutput({ children }) {
   return (
-    <div className="my-4 p-6 bg-neutral-50 border border-neutral-200 rounded-lg overflow-auto dark:bg-neutral-900 dark:border-neutral-800">
-      <div className="text-sm text-neutral-500 dark:text-neutral-400 mb-2">
-        AI-Generated Output:
-      </div>
-      <div className="prose prose-neutral dark:prose-invert max-w-none text-sm">
-        {children}
-      </div>
+    <div className="my-4 p-6 bg-neutral-50 border border-neutral-200 rounded-lg overflow-auto">
+      <div className="text-sm text-neutral-500 mb-2">AI-Generated Output:</div>
+      <div className="prose prose-neutral max-w-none text-sm">{children}</div>
     </div>
   )
 }

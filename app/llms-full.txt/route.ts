@@ -129,7 +129,7 @@ I've taught or spoken at PyCon US, ODSC, Harvard Kennedy School, IBM TechXchange
 ## Background
 
 - US Army Veteran
-- Former Developer Advocate at CrewAI
+- Former CrewAI
 - Former Snowflake
 - Former Bloomberg
 - Former Booz Allen Hamilton

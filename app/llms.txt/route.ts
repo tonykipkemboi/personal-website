@@ -25,7 +25,6 @@ export async function GET() {
 - [Website](${baseUrl})
 - [Blog](${baseUrl}/blog): Field notes on AI agents, fine-tuning, and developer tools
 - [Learn](${baseUrl}/learn): Distilled guides from what I am learning and building
-- [Projects](${baseUrl}/projects): Open source AI projects
 - [Press](${baseUrl}/press): Talks, courses, podcasts, and features
 - [GitHub](https://github.com/tonykipkemboi)
 - [YouTube](https://www.youtube.com/@tonykipkemboi)
@@ -34,7 +33,7 @@ export async function GET() {
 
 ## Full Content
 
-- [Complete AI-readable content](${baseUrl}/llms-full.txt): Full machine-readable version with all blog posts, projects, and details
+- [Complete AI-readable content](${baseUrl}/llms-full.txt): Full machine-readable version with all blog posts, courses, and projects
 
 ## Learning Paths
 

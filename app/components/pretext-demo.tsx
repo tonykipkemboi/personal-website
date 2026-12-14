@@ -67,7 +67,7 @@ export function PretextDemo() {
           onChange={(e) => setText(e.target.value)}
           rows={3}
           aria-label="Text to measure"
-          className="w-full p-3 text-sm bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg resize-none focus:outline-none focus:border-neutral-400"
+          className="w-full p-3 text-sm bg-neutral-50 border border-neutral-200 rounded-lg resize-none focus:outline-none focus:border-neutral-400"
         />
       </div>
 
@@ -88,7 +88,7 @@ export function PretextDemo() {
       </div>
 
       <div className="grid grid-cols-2 gap-4 mb-4">
-        <div className="p-4 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg">
+        <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-lg">
           <div className="text-xs text-neutral-400 mb-2">
             pretext calculated
           </div>
@@ -97,7 +97,7 @@ export function PretextDemo() {
             in {layoutTime.toFixed(3)}ms
           </div>
         </div>
-        <div className="p-4 bg-neutral-50 dark:bg-neutral-900 border border-neutral-200 dark:border-neutral-800 rounded-lg">
+        <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-lg">
           <div className="text-xs text-neutral-400 mb-2">actual DOM height</div>
           <div className="text-2xl font-medium">{actualHeight}px</div>
           <div className="text-xs mt-1">
@@ -112,7 +112,7 @@ export function PretextDemo() {
         </div>
       </div>
 
-      <div className="border border-neutral-200 dark:border-neutral-800 rounded-lg p-4 bg-neutral-50 dark:bg-neutral-900">
+      <div className="border border-neutral-200 rounded-lg p-4 bg-neutral-50">
         <div className="text-xs text-neutral-400 mb-2">
           rendered at {width}px
         </div>

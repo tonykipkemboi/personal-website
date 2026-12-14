@@ -1,8 +1,6 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
 import Link from 'next/link'
-import { RecentPosts } from './components/recent-posts'
-import { HeroBackdrop } from './components/hero-backdrop'
+import { formatMonthYear, getBlogPosts } from './blog/utils'
 import { baseUrl } from './sitemap'
 import { getCourseReadingTime, getCourses } from './learn/utils'
 
@@ -35,41 +33,38 @@ const websiteJsonLd = {
 
 const socialLinks = [
   { href: 'https://github.com/tonykipkemboi', text: 'GitHub' },
+  { href: 'https://x.com/tonykipkemboi', text: 'X' },
   { href: 'https://www.youtube.com/@tonykipkemboi', text: 'YouTube' },
   { href: 'https://linkedin.com/in/tonykipkemboi', text: 'LinkedIn' },
 ]
 
 const experiments = [
   {
-    title: 'Whisper × Kalenjin — a $25 LoRA',
+    title: 'Whisper × Kalenjin',
+    href: '/blog/fine-tuning-whisper-kalenjin',
     description:
-      "Taught OpenAI's Whisper to hear Kalenjin on a weekend GPU budget. Open weights, real numbers, and the full write-up.",
+      "A $25 LoRA that taught OpenAI's Whisper to hear Kalenjin. Open weights, real numbers, full write-up.",
     links: [
-      { text: 'Website ↗', href: 'https://chamgei.com' },
+      { text: 'Site', href: 'https://chamgei.com' },
       {
-        text: 'GitHub ↗',
-        href: 'https://github.com/tonykipkemboi/whisper-kalenjin-lora',
+        text: 'Weights',
+        href: 'https://huggingface.co/Tonykip/whisper-kalenjin-v3-turbo',
       },
-      { text: 'Hugging Face ↗', href: 'https://huggingface.co/Tonykip' },
     ],
   },
   {
-    title: 'Rekody — dictation in your terminal',
+    title: 'Rekody',
+    href: 'https://rekody.com',
     description:
-      'A fast CLI dictation tool in Rust and Tauri. Like Wispr Flow, but it lives where I actually write and build.',
-    links: [
-      { text: 'Website ↗', href: 'https://rekody.com' },
-      { text: 'GitHub ↗', href: 'https://github.com/rekody/rekody' },
-    ],
+      'Fast dictation for the terminal, in Rust and Tauri. Lives where I actually write and build.',
+    links: [{ text: 'GitHub', href: 'https://github.com/rekody/rekody' }],
   },
   {
-    title: 'Kalenjin text LoRA — translation',
+    title: 'Kalenjin text LoRA',
+    href: 'https://huggingface.co/Tonykip/swahili-kalenjin-mt-lora',
     description:
-      'A small adapter exploring Kalenjin, English, and Swahili translation. Early, useful, still learning.',
-    links: [
-      { text: 'Website ↗', href: 'https://chamgei.com' },
-      { text: 'Hugging Face ↗', href: 'https://huggingface.co/Tonykip' },
-    ],
+      'A small adapter for Kalenjin, English, and Swahili translation. Early, useful, still learning.',
+    links: [{ text: 'Site', href: 'https://chamgei.com' }],
   },
 ]
 
@@ -80,12 +75,11 @@ const recognition = [
   "O'Reilly",
   'MLOps World',
   'ODSC',
-  'AWS ML Blog',
+  'the AWS ML Blog',
   'DataCamp',
-].join(' · ')
-
-const SHELL = 'mx-auto w-full max-w-[1240px] px-6 sm:px-10 lg:px-20'
-const LABEL = 'text-xs font-medium uppercase tracking-[0.18em] text-neutral-400'
+]
+  .join(', ')
+  .replace(/, ([^,]+)$/, ', and $1')
 
 const homeTitle = 'Tony Kipkemboi | AI Agents, Fine-Tuning & Building in Public'
 const homeDescription =
@@ -109,11 +103,31 @@ export const metadata: Metadata = {
   },
 }
 
+function isExternal(href: string) {
+  return href.startsWith('http')
+}
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return <h2 className="mb-4 font-medium text-neutral-900">{children}</h2>
+}
+
+function MoreLink({ href, children }: { href: string; children: string }) {
+  return (
+    <Link
+      href={href}
+      className="tap mt-4 inline-block text-neutral-400 transition-colors hover:text-neutral-900"
+    >
+      {children} →
+    </Link>
+  )
+}
+
 export default async function Page() {
-  const courses = await getCourses()
+  const [courses, posts] = await Promise.all([getCourses(), getBlogPosts()])
+  const recentPosts = posts.slice(0, 8)
 
   return (
-    <div>
+    <div className="mx-auto w-full max-w-[640px] px-6 pt-16 pb-12">
       <script
         type="application/ld+json"
         suppressHydrationWarning
@@ -125,158 +139,135 @@ export default async function Page() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
       />
 
-      {/* Hero */}
-      <section className="relative">
-        <HeroBackdrop />
-        <div className={`${SHELL} pt-12 pb-24`}>
-          <div className="flex max-w-[820px] flex-col items-start gap-8">
-            <span className={LABEL}>AI engineer · builder · writer</span>
-            <h1 className="text-[clamp(2.5rem,5.5vw,4.5rem)] font-medium leading-[1.04] tracking-[-0.035em] text-[#0a0a0a]">
-              I make things, learn in public, and mostly use AI to do it.
-            </h1>
-            <p className="max-w-[540px] text-lg leading-relaxed text-neutral-500">
-              This is where I keep what I&apos;m building, learning, and
-              thinking through: agents, fine-tuning, small tools, field notes,
-              talks, and the experiments I want to remember. Previously CrewAI,
-              Snowflake, and Bloomberg. US Army veteran.
-            </p>
-            <div className="flex flex-wrap items-center gap-6 pt-1">
-              {socialLinks.map((l) => (
-                <a
-                  key={l.text}
-                  href={l.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="border-b border-neutral-300 pb-0.5 text-sm text-[#0a0a0a] transition-opacity hover:opacity-60"
-                >
-                  {l.text} ↗
-                </a>
-              ))}
-            </div>
-          </div>
+      {/* Intro */}
+      <section>
+        <h1 className="text-[1.2rem] font-medium leading-snug tracking-[-0.012em] text-neutral-900">
+          I make things, <em className="accent">learn in public</em>, and mostly
+          use AI to do it.
+        </h1>
+        <div className="mt-6 space-y-4 leading-relaxed text-neutral-500">
+          <p>
+            This is where I keep what I&apos;m building, learning, and thinking
+            through: agents, fine-tuning, small tools, field notes, talks, and
+            the experiments I want to remember.
+          </p>
+          <p>
+            Previously at CrewAI, Snowflake, and Bloomberg. US Army veteran.
+            Taught, spoken, or featured at {recognition}.
+          </p>
         </div>
-      </section>
-
-      {/* Recent field notes */}
-      <section className={`${SHELL} pb-20`}>
-        <div className="mb-5 flex items-end justify-between">
-          <h2 className={LABEL}>Recent field notes</h2>
-          <Link
-            href="/blog"
-            className="border-b border-neutral-300 pb-0.5 text-sm text-[#0a0a0a] transition-opacity hover:opacity-60"
-          >
-            All writing ↗
-          </Link>
-        </div>
-        <Suspense
-          fallback={
-            <div className="space-y-3">
-              {[...Array(7)].map((_, i) => (
-                <div
-                  key={i}
-                  className="flex justify-between border-t border-neutral-200 py-5"
-                >
-                  <div className="h-4 w-2/3 animate-pulse rounded bg-neutral-100" />
-                  <div className="h-4 w-20 animate-pulse rounded bg-neutral-100" />
-                </div>
-              ))}
-            </div>
-          }
-        >
-          <RecentPosts limit={7} />
-        </Suspense>
-      </section>
-
-      {/* Learning guides */}
-      <section className={`${SHELL} pb-20`}>
-        <div className="mb-5 flex items-end justify-between">
-          <h2 className={LABEL}>Guides I am building</h2>
-          <Link
-            href="/learn"
-            className="border-b border-neutral-300 pb-0.5 text-sm text-[#0a0a0a] transition-opacity hover:opacity-60"
-          >
-            All guides ↗
-          </Link>
-        </div>
-        <div>
-          {courses.map((course) => (
-            <Link
-              key={course.metadata.slug}
-              href={`/learn/${course.metadata.slug}`}
-              className="group flex flex-col gap-3 border-t border-neutral-200 py-6 md:flex-row md:items-center md:justify-between md:gap-10"
+        <div className="mt-6 flex flex-wrap gap-x-5 gap-y-2">
+          {socialLinks.map((l) => (
+            <a
+              key={l.text}
+              href={l.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="link tap"
             >
-              <div className="flex flex-col gap-1.5 md:max-w-[680px]">
-                <span className="text-[19px] tracking-tight text-[#0a0a0a] transition-opacity group-hover:opacity-60">
-                  {course.metadata.title}
-                </span>
-                <span className="text-sm leading-relaxed text-neutral-500">
-                  {course.metadata.summary}
-                </span>
-              </div>
-              <div className="flex shrink-0 items-center gap-5 text-sm text-neutral-400">
-                <span>{course.lessons.length} lessons</span>
-                <span>{getCourseReadingTime(course)} min</span>
-              </div>
-            </Link>
+              {l.text}
+            </a>
           ))}
         </div>
+      </section>
+
+      {/* Writing */}
+      <section className="mt-16">
+        <SectionTitle>Writing</SectionTitle>
+        <ul>
+          {recentPosts.map((post) => (
+            <li key={post.slug}>
+              <Link
+                href={`/blog/${post.slug}`}
+                className="group flex items-baseline justify-between gap-6 border-t border-neutral-100 py-3"
+              >
+                <span className="text-neutral-900 transition-colors group-hover:text-neutral-500">
+                  {post.metadata.title}
+                </span>
+                <time
+                  dateTime={post.metadata.publishedAt}
+                  className="shrink-0 text-[13px] tabular-nums text-neutral-400"
+                >
+                  {formatMonthYear(post.metadata.publishedAt)}
+                </time>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <MoreLink href="/blog">All writing</MoreLink>
+      </section>
+
+      {/* Courses */}
+      <section className="mt-16">
+        <SectionTitle>Courses</SectionTitle>
+        <ul>
+          {courses.map((course) => (
+            <li key={course.metadata.slug}>
+              <Link
+                href={`/learn/${course.metadata.slug}`}
+                className="group flex items-baseline justify-between gap-6 border-t border-neutral-100 py-3"
+              >
+                <span className="text-neutral-900 transition-colors group-hover:text-neutral-500">
+                  {course.metadata.title}
+                </span>
+                <span className="shrink-0 text-[13px] tabular-nums text-neutral-400">
+                  {course.lessons.length} lessons ·{' '}
+                  {getCourseReadingTime(course)} min
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+        <MoreLink href="/learn">All courses</MoreLink>
       </section>
 
       {/* Experiments */}
-      <section className={`${SHELL} pb-20`}>
-        <div className="mb-5 flex items-end justify-between">
-          <h2 className={LABEL}>Current experiments</h2>
-          <a
-            href="https://github.com/tonykipkemboi"
-            target="_blank"
-            rel="noopener noreferrer"
-            className="border-b border-neutral-300 pb-0.5 text-sm text-[#0a0a0a] transition-opacity hover:opacity-60"
-          >
-            More on GitHub ↗
-          </a>
-        </div>
-        <div>
+      <section className="mt-16">
+        <SectionTitle>Experiments</SectionTitle>
+        <ul className="space-y-5">
           {experiments.map((exp) => (
-            <div
-              key={exp.title}
-              className="flex flex-col gap-3 border-t border-neutral-200 py-6 md:flex-row md:items-center md:justify-between md:gap-10"
-            >
-              <div className="flex flex-col gap-1.5 md:max-w-[680px]">
-                <span className="text-[19px] tracking-tight text-[#0a0a0a]">
+            <li key={exp.title} className="leading-relaxed">
+              {isExternal(exp.href) ? (
+                <a
+                  href={exp.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="link tap"
+                >
                   {exp.title}
-                </span>
-                <span className="text-sm leading-relaxed text-neutral-500">
-                  {exp.description}
-                </span>
-              </div>
-              <div className="flex shrink-0 items-center gap-5">
-                {exp.links.map((link) => (
-                  <a
-                    key={link.text}
-                    href={link.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-sm text-[#0a0a0a] transition-opacity hover:opacity-60"
-                  >
-                    {link.text}
-                  </a>
+                </a>
+              ) : (
+                <Link href={exp.href} className="link tap">
+                  {exp.title}
+                </Link>
+              )}
+              <p className="text-neutral-500">
+                {exp.description}{' '}
+                {exp.links.map((link, i) => (
+                  <span key={link.text}>
+                    {i > 0 && ' · '}
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="tap text-neutral-400 transition-colors hover:text-neutral-900"
+                    >
+                      {link.text} ↗
+                    </a>
+                  </span>
                 ))}
-              </div>
-            </div>
+              </p>
+            </li>
           ))}
-        </div>
-      </section>
-
-      {/* Recognition */}
-      <section className={`${SHELL} pb-24`}>
-        <div className="flex flex-col gap-6 md:flex-row md:gap-20">
-          <span className={`${LABEL} md:w-48 md:shrink-0 md:pt-1`}>
-            Taught, spoken &amp; featured
-          </span>
-          <p className="max-w-[760px] text-2xl leading-snug tracking-tight text-[#0a0a0a]">
-            {recognition}
-          </p>
-        </div>
+        </ul>
+        <a
+          href="https://github.com/tonykipkemboi"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="tap mt-4 inline-block text-neutral-400 transition-colors hover:text-neutral-900"
+        >
+          More on GitHub ↗
+        </a>
       </section>
     </div>
   )

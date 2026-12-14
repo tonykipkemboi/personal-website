@@ -181,14 +181,12 @@ const types: MediaAppearance['type'][] = ['talk', 'video', 'podcast', 'article']
 
 export default function PressPage() {
   return (
-    <section className="mx-auto w-full max-w-[1240px] px-6 pt-10 pb-24 sm:px-10 lg:px-20">
-      <span className="text-xs font-medium uppercase tracking-[0.18em] text-neutral-400">
-        Press &amp; speaking
-      </span>
-      <h1 className="mt-5 text-[clamp(2.25rem,4.5vw,3.75rem)] font-medium leading-[1.05] tracking-[-0.035em] text-[#0a0a0a]">
+    <section className="mx-auto w-full max-w-[640px] px-6 pt-16 pb-16">
+      <span className="text-[13px] text-neutral-400">Press &amp; speaking</span>
+      <h1 className="mt-5 text-[1.6rem] font-medium leading-tight tracking-[-0.02em] text-neutral-900">
         Talks, courses &amp; conversations
       </h1>
-      <p className="mt-5 max-w-[560px] text-lg leading-relaxed text-neutral-500">
+      <p className="mt-5 max-w-[560px] leading-relaxed text-neutral-500">
         Places I have taught or talked through agent systems, fine-tuning, and
         the practical work of getting AI into production.
       </p>

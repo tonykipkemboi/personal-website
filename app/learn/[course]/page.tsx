@@ -3,8 +3,8 @@ import { notFound } from 'next/navigation'
 import { courseCatalog, getCourse, getCourseReadingTime } from '../utils'
 import { baseUrl } from 'app/sitemap'
 
-const SHELL = 'mx-auto w-full max-w-[1240px] px-6 sm:px-10 lg:px-20'
-const LABEL = 'text-xs font-medium uppercase tracking-[0.18em] text-neutral-400'
+const SHELL = 'mx-auto w-full max-w-[640px] px-6'
+const LABEL = 'text-[13px] font-medium text-neutral-900'
 
 type PageParams = {
   params: Promise<{
@@ -99,52 +99,52 @@ export default async function CoursePage({ params }: PageParams) {
 
       <Link
         href="/learn"
-        className="text-sm text-neutral-400 transition-colors hover:text-[#0a0a0a]"
+        className="tap text-sm text-neutral-400 transition-colors hover:text-neutral-900"
       >
         ← All guides
       </Link>
 
-      <div className="mt-10 grid gap-12 lg:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="mt-10 grid gap-12 ">
         <div>
           <span className={LABEL}>Learning guide</span>
-          <h1 className="mt-5 max-w-[760px] text-[clamp(2.25rem,5vw,4rem)] font-medium leading-[1.05] tracking-[-0.035em] text-[#0a0a0a]">
+          <h1 className="mt-5 text-[1.6rem] font-medium leading-tight tracking-[-0.02em] text-neutral-900">
             {course.metadata.title}
           </h1>
-          <p className="mt-5 max-w-[680px] text-lg leading-relaxed text-neutral-500">
+          <p className="mt-5 leading-relaxed text-neutral-500">
             {course.metadata.description}
           </p>
 
           {firstLesson && (
             <Link
               href={`/learn/${course.metadata.slug}/${firstLesson.slug}`}
-              className="mt-8 inline-flex border-b border-[#0a0a0a] pb-0.5 text-sm text-[#0a0a0a] transition-opacity hover:opacity-60"
+              className="tap mt-8 inline-flex border-b border-neutral-900 pb-0.5 text-sm text-neutral-900 transition-opacity hover:opacity-60"
             >
               Start guide →
             </Link>
           )}
         </div>
 
-        <aside className="border-t border-neutral-200 pt-6 lg:mt-11">
+        <aside className="border-t border-neutral-100 pt-6 ">
           <dl className="grid grid-cols-2 gap-y-5 text-sm lg:grid-cols-1">
             <div>
               <dt className="text-neutral-400">Level</dt>
-              <dd className="mt-1 text-[#0a0a0a]">{course.metadata.level}</dd>
+              <dd className="mt-1 text-neutral-900">{course.metadata.level}</dd>
             </div>
             <div>
               <dt className="text-neutral-400">Length</dt>
-              <dd className="mt-1 text-[#0a0a0a]">
+              <dd className="mt-1 text-neutral-900">
                 {course.lessons.length} lessons · {readingTime} min
               </dd>
             </div>
             <div>
               <dt className="text-neutral-400">Updated</dt>
-              <dd className="mt-1 text-[#0a0a0a]">
+              <dd className="mt-1 text-neutral-900">
                 {course.metadata.updatedAt}
               </dd>
             </div>
             <div>
               <dt className="text-neutral-400">Rights</dt>
-              <dd className="mt-1 text-[#0a0a0a]">© 2026 Tony Kipkemboi</dd>
+              <dd className="mt-1 text-neutral-900">© 2026 Tony Kipkemboi</dd>
             </div>
           </dl>
         </aside>
@@ -169,14 +169,14 @@ export default async function CoursePage({ params }: PageParams) {
                   <h2
                     className={
                       lesson.metadata.comingSoon
-                        ? 'text-xl font-medium tracking-tight text-neutral-400'
-                        : 'text-xl font-medium tracking-tight text-[#0a0a0a] transition-opacity group-hover:opacity-60'
+                        ? 'font-medium text-neutral-400'
+                        : 'font-medium text-neutral-900 transition-opacity group-hover:opacity-60'
                     }
                   >
                     {lesson.metadata.title}
                   </h2>
                   <p
-                    className={`mt-2 max-w-[680px] text-sm leading-relaxed ${
+                    className={`mt-2 text-sm leading-relaxed ${
                       lesson.metadata.comingSoon
                         ? 'text-neutral-400'
                         : 'text-neutral-500'
@@ -198,7 +198,7 @@ export default async function CoursePage({ params }: PageParams) {
                 <div
                   key={lesson.slug}
                   aria-disabled="true"
-                  className="flex cursor-default flex-col gap-3 border-t border-neutral-200 py-6 opacity-60 sm:flex-row sm:items-start sm:gap-8"
+                  className="flex cursor-default flex-col gap-3 border-t border-neutral-100 py-4 opacity-60 sm:flex-row sm:items-start sm:gap-8"
                 >
                   {row}
                 </div>
@@ -209,7 +209,7 @@ export default async function CoursePage({ params }: PageParams) {
               <Link
                 key={lesson.slug}
                 href={`/learn/${course.metadata.slug}/${lesson.slug}`}
-                className="group flex flex-col gap-3 border-t border-neutral-200 py-6 sm:flex-row sm:items-start sm:gap-8"
+                className="group flex flex-col gap-3 border-t border-neutral-100 py-4 sm:flex-row sm:items-start sm:gap-8"
               >
                 {row}
               </Link>
@@ -218,9 +218,9 @@ export default async function CoursePage({ params }: PageParams) {
         </div>
       </div>
 
-      <div className="mt-16 border-t border-neutral-200 pt-6">
+      <div className="mt-16 border-t border-neutral-100 pt-6">
         <span className={LABEL}>Feedback</span>
-        <p className="mt-3 max-w-[680px] text-base leading-relaxed text-neutral-500">
+        <p className="mt-3 text-base leading-relaxed text-neutral-500">
           Each lesson has a quick usefulness check. I only show the public
           useful count; written notes stay private and help shape future
           revisions.
@@ -237,12 +237,12 @@ export default async function CoursePage({ params }: PageParams) {
                 href={source.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="group block border-t border-neutral-200 py-5"
+                className="group block border-t border-neutral-100 py-3"
               >
-                <h2 className="text-base font-medium tracking-tight text-[#0a0a0a] transition-opacity group-hover:opacity-60">
+                <h2 className="text-base font-medium tracking-tight text-neutral-900 transition-opacity group-hover:opacity-60">
                   {source.title} ↗
                 </h2>
-                <p className="mt-2 max-w-[700px] text-sm leading-relaxed text-neutral-500">
+                <p className="mt-2 text-sm leading-relaxed text-neutral-500">
                   {source.description}
                 </p>
               </a>

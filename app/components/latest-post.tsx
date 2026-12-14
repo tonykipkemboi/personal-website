@@ -10,17 +10,17 @@ export async function LatestPost() {
   return (
     <Link
       href={`/blog/${latestPost.slug}`}
-      className="group relative flex flex-col space-y-4 p-5 rounded-lg border border-neutral-200 hover:border-neutral-400 dark:border-neutral-800 dark:hover:border-neutral-600 transition-all"
+      className="group relative flex flex-col space-y-4 p-5 rounded-lg border border-neutral-200 hover:border-neutral-400 transition-all"
     >
       <div className="flex flex-col space-y-4">
         <div className="flex items-center justify-between">
           <time
             dateTime={latestPost.metadata.publishedAt}
-            className="text-sm text-neutral-600 dark:text-neutral-400 tabular-nums transition-colors duration-200 group-hover:text-neutral-800 dark:group-hover:text-neutral-200"
+            className="text-sm text-neutral-600 tabular-nums transition-colors duration-200 group-hover:text-neutral-800"
           >
             {formatDate(latestPost.metadata.publishedAt)}
           </time>
-          <span className="text-neutral-600 dark:text-neutral-400 transition-colors duration-200 group-hover:text-neutral-800 dark:group-hover:text-neutral-200">
+          <span className="text-neutral-600 transition-colors duration-200 group-hover:text-neutral-800">
             <svg
               xmlns="http://www.w3.org/2000/svg"
               viewBox="0 0 20 20"
@@ -36,10 +36,10 @@ export async function LatestPost() {
           </span>
         </div>
         <div className="flex flex-col space-y-2">
-          <h2 className="font-medium text-xl tracking-tight text-neutral-900 dark:text-neutral-100">
+          <h2 className="font-medium text-xl tracking-tight text-neutral-900">
             {latestPost.metadata.title}
           </h2>
-          <p className="text-neutral-600 dark:text-neutral-400 line-clamp-2">
+          <p className="text-neutral-600 line-clamp-2">
             {latestPost.metadata.summary}
           </p>
         </div>

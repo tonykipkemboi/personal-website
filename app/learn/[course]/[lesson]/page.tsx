@@ -105,7 +105,7 @@ export default async function LessonPage({ params }: PageParams) {
   }
 
   return (
-    <section className="mx-auto w-full max-w-[1120px] px-6 pt-10 pb-20 sm:px-8 lg:px-10">
+    <section className="mx-auto w-full max-w-[640px] px-6 pt-16 pb-16">
       <script
         type="application/ld+json"
         suppressHydrationWarning
@@ -114,29 +114,66 @@ export default async function LessonPage({ params }: PageParams) {
 
       <Link
         href={`/learn/${course.metadata.slug}`}
-        className="text-sm text-neutral-400 transition-colors hover:text-[#0a0a0a]"
+        className="tap text-sm text-neutral-400 transition-colors hover:text-neutral-900"
       >
         ← {course.metadata.title}
       </Link>
 
-      <div className="mt-10 grid gap-12 lg:grid-cols-[220px_minmax(0,720px)]">
-        <aside className="hidden lg:block">
-          <div className="sticky top-8">
-            <span className="text-xs font-medium uppercase tracking-[0.18em] text-neutral-400">
-              Lessons
+      {/* Below xl the lesson list collapses into a disclosure above the lesson. */}
+      <details className="group mt-8 border-y border-neutral-100 xl:hidden">
+        <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between text-sm text-neutral-900 [&::-webkit-details-marker]:hidden">
+          <span>
+            Lessons{' '}
+            <span className="text-neutral-400">
+              · {lesson.metadata.order} of {course.lessons.length}
             </span>
-            <nav className="mt-5 space-y-3" aria-label="Course lessons">
+          </span>
+          <span
+            aria-hidden="true"
+            className="text-neutral-400 transition-transform group-open:rotate-180"
+          >
+            ↓
+          </span>
+        </summary>
+        <nav className="pb-3" aria-label="Course lessons">
+          {course.lessons.map((item) => {
+            const active = item.slug === lesson.slug
+            return (
+              <Link
+                key={item.slug}
+                href={`/learn/${course.metadata.slug}/${item.slug}`}
+                aria-current={active ? 'page' : undefined}
+                className={`block py-2 text-sm leading-snug transition-colors ${
+                  active
+                    ? 'text-neutral-900'
+                    : 'text-neutral-400 hover:text-neutral-900'
+                }`}
+              >
+                {String(item.metadata.order).padStart(2, '0')}.{' '}
+                {item.metadata.title}
+              </Link>
+            )
+          })}
+        </nav>
+      </details>
+
+      <div className="relative mt-10">
+        {/* On wide screens the list sits in the left margin, outside the column. */}
+        <aside className="absolute top-0 right-full bottom-0 mr-14 hidden w-48 xl:block">
+          <div className="sticky top-8">
+            <span className="text-[13px] text-neutral-400">Lessons</span>
+            <nav className="mt-3" aria-label="Course lessons">
               {course.lessons.map((item) => {
                 const active = item.slug === lesson.slug
-
                 return (
                   <Link
                     key={item.slug}
                     href={`/learn/${course.metadata.slug}/${item.slug}`}
-                    className={`block text-sm leading-relaxed transition-colors ${
+                    aria-current={active ? 'page' : undefined}
+                    className={`block py-2 text-sm leading-snug transition-colors ${
                       active
-                        ? 'text-[#0a0a0a]'
-                        : 'text-neutral-400 hover:text-[#0a0a0a]'
+                        ? 'text-neutral-900'
+                        : 'text-neutral-400 hover:text-neutral-900'
                     }`}
                   >
                     {String(item.metadata.order).padStart(2, '0')}.{' '}
@@ -149,15 +186,15 @@ export default async function LessonPage({ params }: PageParams) {
         </aside>
 
         <div className="min-w-0">
-          <div className="text-xs font-medium uppercase tracking-[0.18em] text-neutral-400">
+          <div className="text-[13px] text-neutral-400">
             Lesson {lesson.metadata.order} · {lesson.readingTime} min
           </div>
 
-          <h1 className="mt-4 text-[clamp(2rem,4vw,2.875rem)] font-medium leading-[1.1] tracking-[-0.03em] text-[#0a0a0a]">
+          <h1 className="mt-4 text-[1.6rem] font-medium leading-tight tracking-[-0.02em] text-neutral-900">
             {lesson.metadata.title}
           </h1>
 
-          <p className="mt-5 text-lg leading-relaxed text-neutral-500">
+          <p className="mt-5 leading-relaxed text-neutral-500">
             {lesson.metadata.summary}
           </p>
 
@@ -165,12 +202,12 @@ export default async function LessonPage({ params }: PageParams) {
             <CustomMDX source={lesson.content} />
           </article>
 
-          <div className="mt-12 border-t border-neutral-200 pt-8">
+          <div className="mt-12 border-t border-neutral-100 pt-8">
             <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
               {previousLesson ? (
                 <Link
                   href={`/learn/${course.metadata.slug}/${previousLesson.slug}`}
-                  className="text-sm text-[#0a0a0a] transition-opacity hover:opacity-60"
+                  className="tap py-1.5 text-sm text-neutral-900 transition-opacity hover:opacity-60"
                 >
                   ← {previousLesson.metadata.title}
                 </Link>
@@ -181,14 +218,14 @@ export default async function LessonPage({ params }: PageParams) {
               {nextLesson ? (
                 <Link
                   href={`/learn/${course.metadata.slug}/${nextLesson.slug}`}
-                  className="text-sm text-[#0a0a0a] transition-opacity hover:opacity-60"
+                  className="tap py-1.5 text-sm text-neutral-900 transition-opacity hover:opacity-60"
                 >
                   {nextLesson.metadata.title} →
                 </Link>
               ) : (
                 <Link
                   href={`/learn/${course.metadata.slug}`}
-                  className="text-sm text-[#0a0a0a] transition-opacity hover:opacity-60"
+                  className="tap py-1.5 text-sm text-neutral-900 transition-opacity hover:opacity-60"
                 >
                   Course overview →
                 </Link>

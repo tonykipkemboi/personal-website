@@ -104,7 +104,7 @@ export function LessonFeedback({
   return (
     <form
       onSubmit={submitFeedback}
-      className="mt-10 border-t border-neutral-200 pt-7"
+      className="mt-10 border-t border-neutral-100 pt-7"
     >
       <input
         type="text"
@@ -119,7 +119,7 @@ export function LessonFeedback({
 
       <div className="flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-xl font-medium tracking-tight text-[#0a0a0a]">
+          <h2 className="font-medium text-neutral-900">
             Was this lesson useful?
           </h2>
           <p className="mt-2 text-sm leading-relaxed text-neutral-500">
@@ -136,10 +136,10 @@ export function LessonFeedback({
               setState('idle')
               setMessage(null)
             }}
-            className={`border px-4 py-2 text-sm transition-colors ${
+            className={`tap border px-4 py-2 text-sm transition-colors ${
               vote === 'up'
-                ? 'border-[#0a0a0a] text-[#0a0a0a]'
-                : 'border-neutral-200 text-neutral-500 hover:border-[#0a0a0a] hover:text-[#0a0a0a]'
+                ? 'border-neutral-900 text-neutral-900'
+                : 'border-neutral-100 text-neutral-500 hover:border-neutral-900 hover:text-neutral-900'
             }`}
           >
             Yes
@@ -152,10 +152,10 @@ export function LessonFeedback({
               setState('idle')
               setMessage(null)
             }}
-            className={`border px-4 py-2 text-sm transition-colors ${
+            className={`tap border px-4 py-2 text-sm transition-colors ${
               vote === 'down'
-                ? 'border-[#0a0a0a] text-[#0a0a0a]'
-                : 'border-neutral-200 text-neutral-500 hover:border-[#0a0a0a] hover:text-[#0a0a0a]'
+                ? 'border-neutral-900 text-neutral-900'
+                : 'border-neutral-100 text-neutral-500 hover:border-neutral-900 hover:text-neutral-900'
             }`}
           >
             Not yet
@@ -180,7 +180,7 @@ export function LessonFeedback({
             maxLength={MAX_COMMENT_LENGTH}
             onChange={(event) => setComment(event.target.value)}
             rows={3}
-            className="mt-2 w-full resize-y border border-neutral-200 bg-white p-3 text-sm leading-relaxed text-[#0a0a0a] outline-none transition-colors placeholder:text-neutral-400 focus:border-[#0a0a0a]"
+            className="mt-2 w-full resize-y border border-neutral-100 bg-white p-3 text-sm leading-relaxed text-neutral-900 outline-none transition-colors placeholder:text-neutral-400 focus:border-neutral-900"
             placeholder="A missing example, confusing term, or follow-up topic."
           />
           <div className="mt-3 flex items-center justify-between gap-4">
@@ -190,7 +190,7 @@ export function LessonFeedback({
             <button
               type="submit"
               disabled={state === 'sending'}
-              className="border-b border-[#0a0a0a] pb-0.5 text-sm text-[#0a0a0a] transition-opacity hover:opacity-60 disabled:opacity-40"
+              className="border-b border-neutral-900 pb-0.5 text-sm text-neutral-900 transition-opacity hover:opacity-60 disabled:opacity-40"
             >
               {state === 'sending' ? 'Sending...' : 'Send feedback'}
             </button>

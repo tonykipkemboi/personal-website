@@ -1,6 +1,6 @@
 import './global.css'
 import type { Metadata, Viewport } from 'next'
-import { Geist, Geist_Mono } from 'next/font/google'
+import { Inter, Geist_Mono, Newsreader } from 'next/font/google'
 import { Navbar } from './components/nav'
 import { Analytics } from '@vercel/analytics/react'
 import { SpeedInsights } from '@vercel/speed-insights/next'
@@ -9,9 +9,18 @@ import { KonamiCode } from './components/konami'
 import { baseUrl } from './sitemap'
 import Script from 'next/script'
 
-const geistSans = Geist({
+const inter = Inter({
   subsets: ['latin'],
-  variable: '--font-geist-sans',
+  variable: '--font-inter',
+  display: 'swap',
+})
+
+// Serif italic, used sparingly for accents (Paco-style).
+const newsreader = Newsreader({
+  subsets: ['latin'],
+  style: ['italic'],
+  weight: ['400'],
+  variable: '--font-newsreader',
   display: 'swap',
 })
 
@@ -73,26 +82,7 @@ export const metadata: Metadata = {
       { url: '/favicon-96x96.png', sizes: '96x96', type: 'image/png' },
     ],
     shortcut: '/favicon.ico',
-    apple: [
-      { url: '/apple-icon.png' },
-      { url: '/apple-icon-57x57.png', sizes: '57x57', type: 'image/png' },
-      { url: '/apple-icon-60x60.png', sizes: '60x60', type: 'image/png' },
-      { url: '/apple-icon-72x72.png', sizes: '72x72', type: 'image/png' },
-      { url: '/apple-icon-76x76.png', sizes: '76x76', type: 'image/png' },
-      { url: '/apple-icon-114x114.png', sizes: '114x114', type: 'image/png' },
-      { url: '/apple-icon-120x120.png', sizes: '120x120', type: 'image/png' },
-      { url: '/apple-icon-144x144.png', sizes: '144x144', type: 'image/png' },
-      { url: '/apple-icon-152x152.png', sizes: '152x152', type: 'image/png' },
-      { url: '/apple-icon-180x180.png', sizes: '180x180', type: 'image/png' },
-    ],
-    other: [
-      { url: '/android-icon-36x36.png', sizes: '36x36', type: 'image/png' },
-      { url: '/android-icon-48x48.png', sizes: '48x48', type: 'image/png' },
-      { url: '/android-icon-72x72.png', sizes: '72x72', type: 'image/png' },
-      { url: '/android-icon-96x96.png', sizes: '96x96', type: 'image/png' },
-      { url: '/android-icon-144x144.png', sizes: '144x144', type: 'image/png' },
-      { url: '/android-icon-192x192.png', sizes: '192x192', type: 'image/png' },
-    ],
+    apple: [{ url: '/apple-icon.png' }],
   },
   appleWebApp: {
     capable: true,
@@ -122,27 +112,41 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={cx(
-        'bg-white text-[#0a0a0a]',
-        geistSans.variable,
+        'bg-white text-neutral-900',
+        inter.variable,
+        newsreader.variable,
         geistMono.variable
       )}
     >
       <head>
-        {/* Google AdSense */}
+        {/* Set the theme before first paint to avoid a flash of the wrong one. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var d=document.documentElement,m=window.matchMedia('(prefers-color-scheme: dark)'),s=localStorage.getItem('theme');d.classList.toggle('dark',s?s==='dark':m.matches);m.addEventListener('change',function(e){if(!localStorage.getItem('theme'))d.classList.toggle('dark',e.matches)})}catch(e){}})()`,
+          }}
+        />
+        <link
+          rel="alternate"
+          type="application/rss+xml"
+          title="Tony Kipkemboi"
+          href={`${baseUrl}/rss`}
+        />
+        {/* Google AdSense (loaded after the page is idle to keep first paint light) */}
         <Script
           async
           src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-5929640898604287"
           crossOrigin="anonymous"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
         />
         {/* Google Analytics Tag */}
         <Script
           async
           src="https://www.googletagmanager.com/gtag/js?id=G-67ZB0DXL8P"
-          strategy="afterInteractive"
+          strategy="lazyOnload"
         />
-        <Script id="google-analytics" strategy="afterInteractive">
+        <Script id="google-analytics" strategy="lazyOnload">
           {`
             window.dataLayer = window.dataLayer || [];
             function gtag(){dataLayer.push(arguments);}
@@ -159,7 +163,7 @@ export default function RootLayout({
           Skip to main content
         </a>
         <Navbar />
-        <main id="main-content" className="flex-auto w-full">
+        <main id="main-content" className="w-full flex-auto">
           {children}
         </main>
         <Footer />

@@ -1,12 +1,16 @@
 import { notFound } from 'next/navigation'
 import Link from 'next/link'
-import { getBlogPostsByTag, getAllTags, formatDate } from '../../utils'
+import {
+  getAllTags,
+  getTagBySlug,
+  formatMonthYear,
+  tagToSlug,
+} from '../../utils'
+import { baseUrl } from 'app/sitemap'
 
 export async function generateStaticParams() {
   const tags = await getAllTags()
-  return tags.map((tag) => ({
-    tag: tag.toLowerCase().replace(/\s+/g, '-'),
-  }))
+  return tags.map((tag) => ({ tag: tagToSlug(tag) }))
 }
 
 export async function generateMetadata({
@@ -15,18 +19,18 @@ export async function generateMetadata({
   params: Promise<{ tag: string }>
 }) {
   const { tag: tagParam } = await params
-  const tag = decodeURIComponent(tagParam).replace(/-/g, ' ')
-  const posts = await getBlogPostsByTag(tag)
+  const { name, posts } = await getTagBySlug(tagParam)
 
-  if (posts.length === 0) {
+  if (!name || posts.length === 0) {
     return {
       title: 'Tag Not Found',
     }
   }
 
   return {
-    title: `Posts tagged with "${tag}" | Tony Kipkemboi`,
-    description: `Browse all blog posts tagged with ${tag}. ${posts.length} ${posts.length === 1 ? 'post' : 'posts'} about ${tag}.`,
+    title: `Posts tagged with "${name}" | Tony Kipkemboi`,
+    description: `Browse all blog posts tagged with ${name}. ${posts.length} ${posts.length === 1 ? 'post' : 'posts'} about ${name}.`,
+    alternates: { canonical: `${baseUrl}/blog/tags/${tagToSlug(name)}` },
   }
 }
 
@@ -36,52 +40,47 @@ export default async function TagPage({
   params: Promise<{ tag: string }>
 }) {
   const { tag: tagParam } = await params
-  const tag = decodeURIComponent(tagParam).replace(/-/g, ' ')
-  const posts = await getBlogPostsByTag(tag)
+  const { name, posts } = await getTagBySlug(tagParam)
 
-  if (posts.length === 0) {
+  if (!name || posts.length === 0) {
     notFound()
   }
 
   return (
-    <section className="mx-auto w-full max-w-[1240px] px-6 pt-10 pb-24 sm:px-10 lg:px-20">
+    <section className="mx-auto w-full max-w-[640px] px-6 pt-16 pb-24">
       <Link
         href="/blog"
-        className="text-sm text-neutral-400 transition-colors hover:text-[#0a0a0a]"
+        className="tap text-neutral-400 transition-colors hover:text-neutral-900"
       >
-        ← All writing
+        ← Writing
       </Link>
-      <span className="mt-7 block text-xs font-medium uppercase tracking-[0.18em] text-neutral-400">
-        Tagged
-      </span>
-      <h1 className="mt-4 text-[clamp(2rem,4vw,3rem)] font-medium tracking-[-0.03em] text-[#0a0a0a]">
-        #{tag}
+      <h1 className="mt-10 font-medium text-neutral-900">
+        Tagged <span className="accent">{name}</span>
       </h1>
+      <p className="mt-1 text-neutral-500">
+        {posts.length} {posts.length === 1 ? 'post' : 'posts'}
+      </p>
 
-      <div className="mt-10">
+      <ul className="mt-10">
         {posts.map((post) => (
-          <Link
-            key={post.slug}
-            href={`/blog/${post.slug}`}
-            className="group flex items-center gap-6 border-t border-neutral-200 py-5"
-          >
-            <time
-              dateTime={post.metadata.publishedAt}
-              className="w-28 shrink-0 text-sm tabular-nums text-neutral-400"
+          <li key={post.slug}>
+            <Link
+              href={`/blog/${post.slug}`}
+              className="group flex items-baseline justify-between gap-6 border-t border-neutral-100 py-3"
             >
-              {formatDate(post.metadata.publishedAt)}
-            </time>
-            <span className="flex-1 text-[18px] tracking-tight text-[#0a0a0a] transition-opacity group-hover:opacity-60">
-              {post.metadata.title}
-            </span>
-            {post.metadata.category && (
-              <span className="hidden shrink-0 text-right text-[13px] text-neutral-400 sm:block">
-                {post.metadata.category}
+              <span className="text-neutral-900 transition-colors group-hover:text-neutral-500">
+                {post.metadata.title}
               </span>
-            )}
-          </Link>
+              <time
+                dateTime={post.metadata.publishedAt}
+                className="shrink-0 text-[13px] tabular-nums text-neutral-400"
+              >
+                {formatMonthYear(post.metadata.publishedAt)}
+              </time>
+            </Link>
+          </li>
         ))}
-      </div>
+      </ul>
     </section>
   )
 }
