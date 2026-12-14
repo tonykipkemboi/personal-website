@@ -15,13 +15,13 @@ export default function Footer() {
           <span>© {new Date().getFullYear()} Tony Kipkemboi</span>
           <Link
             href="/rss"
-            className="transition-colors hover:text-neutral-900"
+            className="tap transition-colors hover:text-neutral-900"
           >
             RSS
           </Link>
           <Link
             href="/privacy"
-            className="transition-colors hover:text-neutral-900"
+            className="tap transition-colors hover:text-neutral-900"
           >
             Privacy
           </Link>
@@ -33,7 +33,7 @@ export default function Footer() {
               href={s.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="transition-colors hover:text-neutral-900"
+              className="tap transition-colors hover:text-neutral-900"
             >
               {s.text}
             </a>

@@ -2,6 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { ThemeToggle } from './theme-toggle'
 
 const links = [
   { href: '/blog', text: 'Writing' },
@@ -16,11 +17,11 @@ export function Navbar() {
     <header className="w-full">
       <nav
         aria-label="Main"
-        className="mx-auto flex w-full max-w-[640px] items-baseline justify-between px-6 pt-10 pb-2 sm:pt-14"
+        className="mx-auto flex w-full max-w-[640px] items-center justify-between px-6 pt-8 pb-2 sm:pt-14"
       >
         <Link
           href="/"
-          className={`font-medium transition-colors ${
+          className={`-my-2 py-2 font-medium transition-colors ${
             pathname === '/'
               ? 'text-neutral-900'
               : 'text-neutral-900 hover:text-neutral-500'
@@ -29,7 +30,7 @@ export function Navbar() {
           Tony Kipkemboi
         </Link>
 
-        <div className="flex items-baseline gap-5">
+        <div className="flex items-center gap-4 sm:gap-5">
           {links.map((link) => {
             const isActive = pathname.startsWith(link.href)
             return (
@@ -37,7 +38,7 @@ export function Navbar() {
                 key={link.href}
                 href={link.href}
                 aria-current={isActive ? 'page' : undefined}
-                className={`transition-colors ${
+                className={`-my-2 py-2 transition-colors ${
                   isActive
                     ? 'text-neutral-900'
                     : 'text-neutral-400 hover:text-neutral-900'
@@ -47,6 +48,7 @@ export function Navbar() {
               </Link>
             )
           })}
+          <ThemeToggle />
         </div>
       </nav>
     </header>

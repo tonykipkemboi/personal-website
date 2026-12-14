@@ -190,7 +190,7 @@ export default async function BlogPost({ params }: PageParams) {
               <span aria-hidden="true">·</span>
               <Link
                 href={`/blog/category/${category.toLowerCase().replace(/\s+/g, '-')}`}
-                className="transition-colors hover:text-neutral-900"
+                className="tap transition-colors hover:text-neutral-900"
               >
                 {category}
               </Link>
@@ -250,7 +250,7 @@ export default async function BlogPost({ params }: PageParams) {
         {older ? (
           <Link
             href={`/blog/${older.slug}`}
-            className="transition-colors hover:text-neutral-900"
+            className="tap transition-colors hover:text-neutral-900"
           >
             ← {older.metadata.title}
           </Link>
@@ -260,14 +260,14 @@ export default async function BlogPost({ params }: PageParams) {
         {newer ? (
           <Link
             href={`/blog/${newer.slug}`}
-            className="transition-colors hover:text-neutral-900 sm:text-right"
+            className="tap transition-colors hover:text-neutral-900 sm:text-right"
           >
             {newer.metadata.title} →
           </Link>
         ) : (
           <Link
             href="/blog"
-            className="transition-colors hover:text-neutral-900 sm:text-right"
+            className="tap transition-colors hover:text-neutral-900 sm:text-right"
           >
             All writing →
           </Link>

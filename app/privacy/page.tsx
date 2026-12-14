@@ -15,11 +15,9 @@ export default function PrivacyPage() {
         <p className="text-neutral-500">Last updated: April 15, 2025</p>
       </div>
 
-      <div className="space-y-6 text-neutral-700 dark:text-neutral-300">
+      <div className="space-y-6 text-neutral-700">
         <section className="space-y-2">
-          <h2 className="text-lg font-medium text-neutral-900 dark:text-neutral-100">
-            Overview
-          </h2>
+          <h2 className="text-lg font-medium text-neutral-900">Overview</h2>
           <p>
             This website (tonykipkemboi.com) is a personal site operated by Tony
             Kipkemboi. This policy explains what information is collected when
@@ -28,7 +26,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-lg font-medium text-neutral-900 dark:text-neutral-100">
+          <h2 className="text-lg font-medium text-neutral-900">
             Information Collected
           </h2>
           <p>
@@ -42,9 +40,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-lg font-medium text-neutral-900 dark:text-neutral-100">
-            Cookies
-          </h2>
+          <h2 className="text-lg font-medium text-neutral-900">Cookies</h2>
           <p>
             This site may use cookies and similar tracking technologies to
             support analytics. You can control cookie settings through your
@@ -53,7 +49,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-lg font-medium text-neutral-900 dark:text-neutral-100">
+          <h2 className="text-lg font-medium text-neutral-900">
             Third-Party Services
           </h2>
           <p>
@@ -68,7 +64,7 @@ export default function PrivacyPage() {
                 href="https://vercel.com/legal/privacy-policy"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline hover:text-neutral-900 dark:hover:text-neutral-100"
+                className="tap underline hover:text-neutral-900"
               >
                 Vercel&apos;s Privacy Policy
               </a>
@@ -81,7 +77,7 @@ export default function PrivacyPage() {
                 href="https://policies.google.com/privacy"
                 target="_blank"
                 rel="noopener noreferrer"
-                className="underline hover:text-neutral-900 dark:hover:text-neutral-100"
+                className="tap underline hover:text-neutral-900"
               >
                 Google&apos;s Privacy Policy
               </a>
@@ -96,7 +92,7 @@ export default function PrivacyPage() {
               href="https://adssettings.google.com"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline hover:text-neutral-900 dark:hover:text-neutral-100"
+              className="tap underline hover:text-neutral-900"
             >
               Google&apos;s Ad Settings
             </a>
@@ -105,9 +101,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-lg font-medium text-neutral-900 dark:text-neutral-100">
-            Data Sharing
-          </h2>
+          <h2 className="text-lg font-medium text-neutral-900">Data Sharing</h2>
           <p>
             No personal data is sold or shared with third parties beyond the
             analytics services listed above. Aggregated, anonymized data may be
@@ -116,7 +110,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-lg font-medium text-neutral-900 dark:text-neutral-100">
+          <h2 className="text-lg font-medium text-neutral-900">
             External Links
           </h2>
           <p>
@@ -127,9 +121,7 @@ export default function PrivacyPage() {
         </section>
 
         <section className="space-y-2">
-          <h2 className="text-lg font-medium text-neutral-900 dark:text-neutral-100">
-            Contact
-          </h2>
+          <h2 className="text-lg font-medium text-neutral-900">Contact</h2>
           <p>
             If you have questions about this privacy policy, reach me via the
             social links in the footer.

@@ -36,8 +36,8 @@ export function FilteredProjects({
           onClick={() => setSelectedTech(null)}
           className={`px-3 py-1 text-sm rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2 ${
             selectedTech === null
-              ? 'border-neutral-900 dark:border-neutral-100 text-neutral-900 dark:text-neutral-100'
-              : 'border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:border-neutral-400 dark:hover:border-neutral-600'
+              ? 'border-neutral-900 text-neutral-900'
+              : 'border-neutral-200 text-neutral-600 hover:border-neutral-400'
           }`}
         >
           All
@@ -48,8 +48,8 @@ export function FilteredProjects({
             onClick={() => setSelectedTech(tech === selectedTech ? null : tech)}
             className={`px-3 py-1 text-sm rounded-full border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2 ${
               selectedTech === tech
-                ? 'border-neutral-900 dark:border-neutral-100 text-neutral-900 dark:text-neutral-100'
-                : 'border-neutral-200 dark:border-neutral-800 text-neutral-600 dark:text-neutral-400 hover:border-neutral-400 dark:hover:border-neutral-600'
+                ? 'border-neutral-900 text-neutral-900'
+                : 'border-neutral-200 text-neutral-600 hover:border-neutral-400'
             }`}
           >
             {tech}
@@ -58,7 +58,7 @@ export function FilteredProjects({
         {techs.length > 3 && (
           <button
             onClick={() => setShowAllTechs(!showAllTechs)}
-            className="px-3 py-1 text-sm text-neutral-500 dark:text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2 rounded-full"
+            className="tap px-3 py-1 text-sm text-neutral-500 hover:text-neutral-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 focus-visible:ring-offset-2 rounded-full"
           >
             {showAllTechs ? 'Show less' : `+${hiddenCount} more`}
           </button>
@@ -72,7 +72,7 @@ export function FilteredProjects({
       </div>
 
       {filteredProjects.length === 0 && (
-        <p className="text-neutral-600 dark:text-neutral-400 text-center py-8">
+        <p className="text-neutral-600 text-center py-8">
           No projects found with that technology.
         </p>
       )}

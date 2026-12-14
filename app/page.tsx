@@ -115,7 +115,7 @@ function MoreLink({ href, children }: { href: string; children: string }) {
   return (
     <Link
       href={href}
-      className="mt-4 inline-block text-neutral-400 transition-colors hover:text-neutral-900"
+      className="tap mt-4 inline-block text-neutral-400 transition-colors hover:text-neutral-900"
     >
       {children} →
     </Link>
@@ -163,7 +163,7 @@ export default async function Page() {
               href={l.href}
               target="_blank"
               rel="noopener noreferrer"
-              className="link"
+              className="link tap"
             >
               {l.text}
             </a>
@@ -232,12 +232,12 @@ export default async function Page() {
                   href={exp.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="link"
+                  className="link tap"
                 >
                   {exp.title}
                 </a>
               ) : (
-                <Link href={exp.href} className="link">
+                <Link href={exp.href} className="link tap">
                   {exp.title}
                 </Link>
               )}
@@ -250,7 +250,7 @@ export default async function Page() {
                       href={link.href}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-neutral-400 transition-colors hover:text-neutral-900"
+                      className="tap text-neutral-400 transition-colors hover:text-neutral-900"
                     >
                       {link.text} ↗
                     </a>
@@ -264,7 +264,7 @@ export default async function Page() {
           href="https://github.com/tonykipkemboi"
           target="_blank"
           rel="noopener noreferrer"
-          className="mt-4 inline-block text-neutral-400 transition-colors hover:text-neutral-900"
+          className="tap mt-4 inline-block text-neutral-400 transition-colors hover:text-neutral-900"
         >
           More on GitHub ↗
         </a>

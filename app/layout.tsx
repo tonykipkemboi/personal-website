@@ -112,6 +112,7 @@ export default function RootLayout({
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={cx(
         'bg-white text-neutral-900',
         inter.variable,
@@ -120,6 +121,12 @@ export default function RootLayout({
       )}
     >
       <head>
+        {/* Set the theme before first paint to avoid a flash of the wrong one. */}
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `(function(){try{var d=document.documentElement,m=window.matchMedia('(prefers-color-scheme: dark)'),s=localStorage.getItem('theme');d.classList.toggle('dark',s?s==='dark':m.matches);m.addEventListener('change',function(e){if(!localStorage.getItem('theme'))d.classList.toggle('dark',e.matches)})}catch(e){}})()`,
+          }}
+        />
         <link
           rel="alternate"
           type="application/rss+xml"

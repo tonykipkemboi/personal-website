@@ -50,7 +50,7 @@ export default async function TagPage({
     <section className="mx-auto w-full max-w-[640px] px-6 pt-16 pb-24">
       <Link
         href="/blog"
-        className="text-neutral-400 transition-colors hover:text-neutral-900"
+        className="tap text-neutral-400 transition-colors hover:text-neutral-900"
       >
         ← Writing
       </Link>

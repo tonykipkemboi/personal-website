@@ -120,7 +120,7 @@ generate_kwargs = dict(
 - strip standalone punctuation `.,;:?!"/\\`
 - collapse whitespace
 
-**Source of truth:** [`canonical_metrics.json`](https://github.com/tonykipkemboi/whisper-kalenjin-lora/blob/main/04-results/artifacts/canonical_metrics.json). Every number in the verdict table and the dialect tables is reproduced from this single file. The code that computes it lives at [`audit_recompute.py`](https://github.com/tonykipkemboi/whisper-kalenjin-lora/blob/main/04-results/audit_recompute.py).
+**Source of truth:** BTcanonical_metrics.jsonBT. Every number in the verdict table and the dialect tables is reproduced from this single file, computed by BTaudit_recompute.pyBT. The headline results are on the [model card](https://huggingface.co/Tonykip/whisper-kalenjin-v3-turbo).
 
 If a number elsewhere in the post differs, it's a *story-beat* number — i.e., what the eval said at an earlier point in the project under a different recipe. Those tables are explicitly labeled with their recipe (`G-seq`, `G-chunk`, or `B5-chunk`).
 
@@ -450,7 +450,7 @@ To a Kalenjin-speaking ear the predictions sound right. To `jiwer.wer`, they're 
 
 Before spending more money on Phase 4, I wanted to know how much of the unscripted number is the model genuinely failing and how much is formatting mismatch. The transcribers decorate unscripted references with `[cs]...[cs]` markers around English code-switches and `[pause]` tokens where the speaker paused. The model doesn't emit any of that markup. Every `[cs]` tag in a reference is a guaranteed substitution error regardless of how well the model transcribes the surrounding speech.
 
-I wrote a small normalizer ([`normalize_unscripted_wer.py`](https://github.com/tonykipkemboi/whisper-kalenjin-lora/blob/main/04-results/normalize_unscripted_wer.py)) that strips `[cs]` tags while keeping the inner text, drops disfluency tokens, and normalizes punctuation. Then re-scored. **Recipe: G-seq** (sequential decoding, normalized refs+preds).
+I wrote a small normalizer (`normalize_unscripted_wer.py`) that strips `[cs]` tags while keeping the inner text, drops disfluency tokens, and normalizes punctuation. Then re-scored. **Recipe: G-seq** (sequential decoding, normalized refs+preds).
 
 <div className="table-wrap">
   <table>
@@ -525,14 +525,13 @@ Five WER points worse on English over the course of the project. That sounds wor
 
 ### Shipping to Hugging Face
 
-Both T3 artifacts are published:
+The T3 model is published:
 
-- [`Tonykip/whisper-kalenjin-lora-v3-turbo`](https://huggingface.co/Tonykip/whisper-kalenjin-lora-v3-turbo). The LoRA adapter by itself, ~50 MB. Compose with the base model at load time.
 - [`Tonykip/whisper-kalenjin-v3-turbo`](https://huggingface.co/Tonykip/whisper-kalenjin-v3-turbo). The full merged model, ~1.6 GB. Drop-in replacement for `openai/whisper-large-v3-turbo`.
 
-Both MIT-licensed, matching the base. Attribution goes to the Anv-ke/Kalenjin dataset authors for the audio. The released artifacts ship only model weights, no dataset text or audio. The dataset is gated on HF, so anyone who wants to reproduce has to request access themselves.
+MIT-licensed, matching the base. Attribution goes to the Anv-ke/Kalenjin dataset authors for the audio. The released artifacts ship only model weights, no dataset text or audio. The dataset is gated on HF, so anyone who wants to reproduce has to request access themselves.
 
-Small bug caught shortly after publishing: `adapter_config.json` had `task_type: null` instead of `SEQ_2_SEQ_LM`. PEFT's auto-loading works either way for inference, but the null value made some tooling skip adapter-specific code paths. Patched directly on the Hub and fixed in [`modal_train.py`](https://github.com/tonykipkemboi/whisper-kalenjin-lora/blob/main/03-training/modal_train.py) so future runs won't repeat it.
+Small bug caught shortly after publishing: `adapter_config.json` had `task_type: null` instead of `SEQ_2_SEQ_LM`. PEFT's auto-loading works either way for inference, but the null value made some tooling skip adapter-specific code paths. Patched directly on the Hub and fixed in `modal_train.py` so future runs won't repeat it.
 
 ### Microsoft Paza: the benchmark ran, the ceiling didn't hold
 
@@ -904,7 +903,7 @@ Read the pairs below with that in mind. The REFs are full — nothing truncated,
   <div className="transcript"><span className="transcript-label">T4c</span><span>Ingogenikyuk koloku kila betut ak ayumi mayainik chenekit nde taman en betut kosipko ang'un neloku ingogenik chechang ak atindoi ingogenikyuk chechang kit ne ayoe yon amoche ayuu mayainik ko atokyin saishek cheloku ingogenik ak yon kakolok kila betut ngobeku betut kokorosto mayainik en kap ingogen awendi ak ayum anyun akonde kit neu ndoit anan ko kikabut akoibu yeityo anyun abangan en tireit sikobit kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora kora k</span></div>
 </div>
 
-A full dump of all 198 clips with T3 and T4c side by side is at [`t3-vs-t4c-unscripted.md`](https://github.com/tonykipkemboi/whisper-kalenjin-lora/blob/main/04-results/t3-vs-t4c-unscripted.md).
+I keep a full dump of all 198 clips with T3 and T4c side by side in my working notes. The headline numbers are on the [model card](https://huggingface.co/Tonykip/whisper-kalenjin-v3-turbo).
 
 ### Two more honesty checks — the inference fix, then dialect stratification
 
@@ -955,7 +954,7 @@ After everything above, I went back and did two follow-up runs that re-shaped th
   </table>
 </div>
 
-All numbers from [`canonical_metrics.json`](https://github.com/tonykipkemboi/whisper-kalenjin-lora/blob/main/04-results/artifacts/canonical_metrics.json), normalized identically across both models (lowercased, `[cs]`/`[pause]` stripped, punctuation collapsed). Recipe: chunk_length_s=30, stride=(5,5), num_beams=5, temperature fallback, hallucination guards.
+All numbers from `canonical_metrics.json`, normalized identically across both models (lowercased, `[cs]`/`[pause]` stripped, punctuation collapsed). Recipe: chunk_length_s=30, stride=(5,5), num_beams=5, temperature fallback, hallucination guards.
 
 Two findings that matter:
 
@@ -977,7 +976,7 @@ That last point is the part I want to be especially clear about. The model and t
 
 I rewrote this section three times. Each rewrite came after a check that changed what the data said. The current version is built on every check we ran — chunked inference, CER reporting, dialect stratification, training-data composition audit, and a confirmation pass on a third adapter. The story it tells is much simpler than the path that got me here.
 
-**T3 ships as the only Kalenjin model.** Here's why, with the receipts. All numbers are at the recommended recipe (chunk_length_s=30, stride=(5,5), num_beams=5, temperature fallback, hallucination guards), normalized identically across all four adapters. Source: [`canonical_metrics.json`](https://github.com/tonykipkemboi/whisper-kalenjin-lora/blob/main/04-results/artifacts/canonical_metrics.json).
+**T3 ships as the only Kalenjin model.** Here's why, with the receipts. All numbers are at the recommended recipe (chunk_length_s=30, stride=(5,5), num_beams=5, temperature fallback, hallucination guards), normalized identically across all four adapters. Source: `canonical_metrics.json`.
 
 <div className="table-wrap">
   <table>
@@ -1145,12 +1144,11 @@ Probe runs earn their keep by being allowed to fail, and they earn their keep ag
 
 The shipping model is **T3**. After all the post-hoc checks (chunked inference, CER reporting, dialect stratification, training-data audit), T3 wins on every quality dimension and is balanced across both labeled dialects.
 
-Two artifact formats on Hugging Face:
+The model on Hugging Face:
 
-- [`Tonykip/whisper-kalenjin-lora-v3-turbo`](https://huggingface.co/Tonykip/whisper-kalenjin-lora-v3-turbo) — LoRA adapter only, ~50 MB. Compose with the base model at load time.
 - [`Tonykip/whisper-kalenjin-v3-turbo`](https://huggingface.co/Tonykip/whisper-kalenjin-v3-turbo) — merged full model, ~1.6 GB. Drop-in replacement for `openai/whisper-large-v3-turbo`.
 
-Both are MIT-licensed.
+It is MIT-licensed.
 
 **Quickstart (Python):**
 
@@ -1182,7 +1180,7 @@ print(result["text"])
 
 This recipe handles audio of any length, uses beam=5 (~16-WER-point improvement over greedy), suppresses the repetition-tail failure mode, and falls back through temperatures if a chunk's compression ratio spikes (a reliable signal of hallucination).
 
-The numbers in this post's earlier *story-beat* sections used the original sequential or chunked-greedy decoders because that's the order I discovered the fixes in. With the recommended recipe (chunked + beam=5) — same model, same audio — the canonical eval numbers on the 198-clip unscripted set are **WER 65.56% / CER 21.10%** (source: [`canonical_metrics.json`](https://github.com/tonykipkemboi/whisper-kalenjin-lora/blob/main/04-results/artifacts/canonical_metrics.json)). The verdict table above and the dialect stratification both report this recipe.
+The numbers in this post's earlier *story-beat* sections used the original sequential or chunked-greedy decoders because that's the order I discovered the fixes in. With the recommended recipe (chunked + beam=5) — same model, same audio — the canonical eval numbers on the 198-clip unscripted set are **WER 65.56% / CER 21.10%** (source: `canonical_metrics.json`). The verdict table above and the dialect stratification both report this recipe.
 
 **Caveats anyone deploying this should hear:**
 

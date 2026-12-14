@@ -89,7 +89,7 @@ export function Figure({
         </span>
         <CopyButton
           text={codeText}
-          className="rounded-md px-2 py-1 font-mono text-xs text-[#8b949e] transition-colors hover:bg-white/5 hover:text-[#e6edf3] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#30363d]"
+          className="rounded-md px-2 py-1 font-mono text-xs text-[#8b949e] transition-colors hover:bg-[rgba(255,255,255,0.06)] hover:text-[#e6edf3] focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#30363d]"
         />
       </div>
       {body}

@@ -42,7 +42,7 @@ export function FilteredAppearances({
       <div className="mb-2 flex flex-wrap items-center gap-x-6 gap-y-3">
         <button
           onClick={() => setSelectedType(null)}
-          className={`text-sm transition-colors ${
+          className={`tap text-sm transition-colors ${
             selectedType === null
               ? 'border-b border-neutral-900 pb-0.5 text-neutral-900'
               : 'text-neutral-400 hover:text-neutral-900'
@@ -54,7 +54,7 @@ export function FilteredAppearances({
           <button
             key={type}
             onClick={() => setSelectedType(type === selectedType ? null : type)}
-            className={`text-sm transition-colors ${
+            className={`tap text-sm transition-colors ${
               selectedType === type
                 ? 'border-b border-neutral-900 pb-0.5 text-neutral-900'
                 : 'text-neutral-400 hover:text-neutral-900'

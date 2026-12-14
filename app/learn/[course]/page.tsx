@@ -99,7 +99,7 @@ export default async function CoursePage({ params }: PageParams) {
 
       <Link
         href="/learn"
-        className="text-sm text-neutral-400 transition-colors hover:text-neutral-900"
+        className="tap text-sm text-neutral-400 transition-colors hover:text-neutral-900"
       >
         ← All guides
       </Link>
@@ -117,7 +117,7 @@ export default async function CoursePage({ params }: PageParams) {
           {firstLesson && (
             <Link
               href={`/learn/${course.metadata.slug}/${firstLesson.slug}`}
-              className="mt-8 inline-flex border-b border-neutral-900 pb-0.5 text-sm text-neutral-900 transition-opacity hover:opacity-60"
+              className="tap mt-8 inline-flex border-b border-neutral-900 pb-0.5 text-sm text-neutral-900 transition-opacity hover:opacity-60"
             >
               Start guide →
             </Link>

@@ -106,14 +106,14 @@ export { projects }
 
 export function ProjectCard({ project }: { project: Project }) {
   return (
-    <div className="group relative flex flex-col space-y-3 rounded-lg border border-neutral-200 p-5 transition-all hover:border-neutral-400 dark:border-neutral-800 dark:hover:border-neutral-600">
+    <div className="group relative flex flex-col space-y-3 rounded-lg border border-neutral-200 p-5 transition-all hover:border-neutral-400">
       <div className="flex items-center justify-between">
-        <h3 className="font-medium text-neutral-900 dark:text-neutral-100 group-hover:text-neutral-700 dark:group-hover:text-neutral-300">
+        <h3 className="font-medium text-neutral-900 group-hover:text-neutral-700">
           {project.title}
         </h3>
         <div className="flex items-center gap-3">
           {project.stars && (
-            <span className="flex items-center gap-1 text-sm text-neutral-600 dark:text-neutral-400">
+            <span className="flex items-center gap-1 text-sm text-neutral-600">
               <StarIcon className="w-4 h-4 text-yellow-500" />
               {project.stars}
             </span>
@@ -123,7 +123,7 @@ export function ProjectCard({ project }: { project: Project }) {
               href={project.github}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 rounded"
+              className="tap text-neutral-600 hover:text-neutral-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 rounded"
               aria-label={`View ${project.title} on GitHub`}
             >
               <svg
@@ -142,7 +142,7 @@ export function ProjectCard({ project }: { project: Project }) {
             href={project.link}
             target="_blank"
             rel="noopener noreferrer"
-            className="text-neutral-600 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-neutral-100 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 rounded"
+            className="tap text-neutral-600 hover:text-neutral-900 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-500 rounded"
             aria-label={`Visit ${project.title}`}
           >
             <svg
@@ -163,14 +163,12 @@ export function ProjectCard({ project }: { project: Project }) {
           </a>
         </div>
       </div>
-      <p className="text-neutral-600 dark:text-neutral-400">
-        {project.description}
-      </p>
+      <p className="text-neutral-600">{project.description}</p>
       <div className="flex flex-wrap gap-2">
         {project.tech.map((tech) => (
           <span
             key={tech}
-            className="rounded-full bg-neutral-100 px-3 py-1 text-sm text-neutral-700 dark:bg-neutral-800 dark:text-neutral-300"
+            className="rounded-full bg-neutral-100 px-3 py-1 text-sm text-neutral-700"
           >
             {tech}
           </span>

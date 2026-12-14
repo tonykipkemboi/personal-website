@@ -13,26 +13,24 @@ export async function BlogPosts() {
         return (
           <Link
             key={post.slug}
-            className="group relative block overflow-hidden rounded-lg border border-neutral-200 p-5 transition-all hover:border-neutral-400 dark:border-neutral-800 dark:hover:border-neutral-600"
+            className="group relative block overflow-hidden rounded-lg border border-neutral-200 p-5 transition-all hover:border-neutral-400"
             href={`/blog/${post.slug}`}
           >
             <div className="flex flex-col space-y-4">
               <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3 text-sm text-neutral-600 dark:text-neutral-400">
+                <div className="flex items-center gap-3 text-sm text-neutral-600">
                   <time
                     dateTime={post.metadata.publishedAt}
-                    className="tabular-nums transition-colors duration-200 group-hover:text-neutral-800 dark:group-hover:text-neutral-200"
+                    className="tabular-nums transition-colors duration-200 group-hover:text-neutral-800"
                   >
                     {formatDate(post.metadata.publishedAt)}
                   </time>
-                  <span className="text-neutral-300 dark:text-neutral-700">
-                    ·
-                  </span>
-                  <span className="transition-colors duration-200 group-hover:text-neutral-800 dark:group-hover:text-neutral-200">
+                  <span className="text-neutral-300">·</span>
+                  <span className="transition-colors duration-200 group-hover:text-neutral-800">
                     {readingTime} min read
                   </span>
                 </div>
-                <span className="text-neutral-600 dark:text-neutral-400 transition-colors duration-200 group-hover:text-neutral-800 dark:group-hover:text-neutral-200">
+                <span className="text-neutral-600 transition-colors duration-200 group-hover:text-neutral-800">
                   <svg
                     xmlns="http://www.w3.org/2000/svg"
                     viewBox="0 0 20 20"
@@ -49,11 +47,11 @@ export async function BlogPosts() {
                 </span>
               </div>
               <div>
-                <h2 className="text-lg font-medium tracking-tight text-neutral-900 dark:text-neutral-100 group-hover:text-neutral-700 dark:group-hover:text-neutral-300 line-clamp-2">
+                <h2 className="text-lg font-medium tracking-tight text-neutral-900 group-hover:text-neutral-700 line-clamp-2">
                   {post.metadata.title}
                 </h2>
                 {post.metadata.summary && (
-                  <p className="mt-2 text-sm line-clamp-2 text-neutral-600 dark:text-neutral-400 group-hover:text-neutral-700 dark:group-hover:text-neutral-300">
+                  <p className="mt-2 text-sm line-clamp-2 text-neutral-600 group-hover:text-neutral-700">
                     {post.metadata.summary}
                   </p>
                 )}

@@ -58,7 +58,7 @@ export function BlogSearch({ posts }: { posts: BlogPost[] }) {
           type="button"
           onClick={() => setCategory(null)}
           aria-pressed={category === null}
-          className={`transition-colors ${
+          className={`tap transition-colors ${
             category === null
               ? 'text-neutral-900'
               : 'text-neutral-400 hover:text-neutral-900'
@@ -72,7 +72,7 @@ export function BlogSearch({ posts }: { posts: BlogPost[] }) {
             key={c}
             onClick={() => setCategory(c === category ? null : c)}
             aria-pressed={category === c}
-            className={`transition-colors ${
+            className={`tap transition-colors ${
               category === c
                 ? 'text-neutral-900'
                 : 'text-neutral-400 hover:text-neutral-900'

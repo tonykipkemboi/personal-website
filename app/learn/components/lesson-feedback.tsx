@@ -136,7 +136,7 @@ export function LessonFeedback({
               setState('idle')
               setMessage(null)
             }}
-            className={`border px-4 py-2 text-sm transition-colors ${
+            className={`tap border px-4 py-2 text-sm transition-colors ${
               vote === 'up'
                 ? 'border-neutral-900 text-neutral-900'
                 : 'border-neutral-100 text-neutral-500 hover:border-neutral-900 hover:text-neutral-900'
@@ -152,7 +152,7 @@ export function LessonFeedback({
               setState('idle')
               setMessage(null)
             }}
-            className={`border px-4 py-2 text-sm transition-colors ${
+            className={`tap border px-4 py-2 text-sm transition-colors ${
               vote === 'down'
                 ? 'border-neutral-900 text-neutral-900'
                 : 'border-neutral-100 text-neutral-500 hover:border-neutral-900 hover:text-neutral-900'

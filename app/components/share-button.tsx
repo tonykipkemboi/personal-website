@@ -21,7 +21,7 @@ export function ShareButton({ slug, baseUrl }: ShareButtonProps) {
   return (
     <button
       onClick={handleCopy}
-      className="flex items-center gap-1.5 text-sm text-neutral-500 hover:text-neutral-900 dark:hover:text-neutral-100 transition-colors cursor-pointer"
+      className="flex items-center gap-1.5 text-sm text-neutral-500 hover:text-neutral-900 transition-colors cursor-pointer"
       title="Copy share link"
     >
       <svg
