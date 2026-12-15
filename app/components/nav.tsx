@@ -2,6 +2,8 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useState } from 'react'
+import { NameStickman } from './name-stickman'
 import { ThemeToggle } from './theme-toggle'
 
 const links = [
@@ -12,6 +14,7 @@ const links = [
 
 export function Navbar() {
   const pathname = usePathname()
+  const [replayToken, setReplayToken] = useState(0)
 
   return (
     <header className="w-full">
@@ -21,13 +24,14 @@ export function Navbar() {
       >
         <Link
           href="/"
+          onMouseEnter={() => setReplayToken((n) => n + 1)}
           className={`-my-2 py-2 font-medium transition-colors ${
             pathname === '/'
               ? 'text-neutral-900'
               : 'text-neutral-900 hover:text-neutral-500'
           }`}
         >
-          Tony Kipkemboi
+          <NameStickman replayToken={replayToken} />
         </Link>
 
         <div className="flex items-center gap-4 sm:gap-5">
