@@ -1,0 +1,207 @@
+---
+title: "How Mixture of Experts Works: Inside Inkling-2-Mini-Base's 128-Expert Block"
+publishedAt: '2026-12-14'
+summary: 'A PyTorch trace of how Sparse Mixture of Experts packs 24.46 billion expert parameters into 24 layers while activating only 8 of 128 specialists (63.7M weights) on any single token step.'
+description: 'How Sparse Mixture-of-Experts (MoE) routing, auxiliary-loss-free bias balancing, asymmetric softcapped SwiGLU experts, batched dispatch, and per-pass looped re-routing work inside Thinking Machines Inkling-2-Mini-Base.'
+author: 'Tony Kipkemboi'
+category: 'Model Architecture'
+tags: ['Transformers', 'Mixture of Experts', 'Model Architecture', 'PyTorch', 'Open Weights', 'LLM Internals']
+keywords: 'Mixture of Experts, Sparse MoE, Inkling-2-Mini-Base, Thinking Machines, top-k routing, sigmoid router, auxiliary-loss-free load balancing, SwiGLU softcap, looped transformer'
+image: '/blog/mixture-of-experts-architecture/01_dense_ffn_vs_sparse_moe.png'
+---
+
+*A PyTorch walkthrough showing how a 26.4-billion-parameter Sparse Mixture-of-Experts block stays fast on a single token stream by hiring 128 specialists per layer and waking 8 at a time.*
+
+When I loaded [Thinking Machines'](https://thinkingmachines.ai) open-weight `Inkling-2-Mini-Base` in `BF16` onto my [DGX Spark](/blog/dgx-spark-local-inference), the process immediately claimed `49.21 GiB` of unified memory. For a minute I stared at the memory monitor because the model card advertised roughly `2.6B` active parameters, and I had briefly forgotten that the sleeping `23.7B` parameters still need a bed in RAM before you generate a single word.
+
+Single-stream generation still ran at small-model speed once loaded. When I inspected `p.numel()` across the checkpoint in Python, `24,461,180,928` weights (`93.84%` of the `26.07B` language backbone) sat inside `.mlp.experts`.
+
+In my [previous post on how looped transformers work](/blog/how-looped-transformers-work), I treated that `128`-expert feed-forward block as a black box so we could trace the 3-pass middle loop cleanly. Here is what happens inside `Inkling2LoopSparseMoeBlock` in `modeling_inkling2_loop.py`, one problem at a time.
+
+## The short version
+
+Six pieces decide which small fraction of the model thinks about a token on any step:
+
+| Piece | What it does in plain English |
+| ----- | ----------------------------- |
+| **`Inkling2LoopSparseMoeBlock`** | Replaces one giant feed-forward network with `128` narrow specialist MLPs (`1,152` intermediate neurons each) |
+| **`Inkling2LoopTopKRouter`** | Scores all `128` experts independently with `FP32` `sigmoid` and picks the top `8` per token |
+| **`e_score_correction_bias`** | A learned nudge buffer added during `topk` selection so popular experts do not hoard every token, then dropped before weighting |
+| **`route_scale = 8.0`** | Rescales the `8` chosen weights from averaging `0.125` back to `1.0`, matching the output magnitude of a single `9,216`-wide dense MLP |
+| **`Inkling2LoopSoftcappedSwiGLU`** | Caps linear gate amplitudes at `(-4, +4)` and up projections at `(-25, +25)` in `FP32` while letting `sigmoid` see the raw gate |
+| **`Inkling2LoopExperts`** | Flips per-token picks into per-expert token buckets so each active expert runs one batched matrix multiply (`0` FLOPs on unused experts) |
+
+The core tradeoff is **sparse in compute, dense in RAM**. You only pay `8` specialists at the cash register on any token step, while keeping all `128` specialists on the payroll in unified memory. Hold onto that split.
+
+## Why a single giant feed-forward block hits a wall
+
+![Diagram comparing a monolithic dense SwiGLU FFN of intermediate width 9,216 (63.70M active and 63.70M stored, 100% firing per token) against Inkling2LoopSparseMoeBlock with 128 narrow 1,152-wide experts stored per layer (1.02B params, n_shared_experts = 0) where Inkling2LoopTopKRouter wakes only top-8 (63.70M, 6.25%) per token.](/blog/mixture-of-experts-architecture/01_dense_ffn_vs_sparse_moe.png)
+
+Inside a standard transformer decoder layer, self-attention moves information between tokens, and the feed-forward network (FFN, the per-token thinking and fact-lookup block) processes each token alone. Every parameter in a dense FFN sits inside one wide matrix multiply, so doubling how much the FFN can memorize also doubles the floating-point operations paid on every single token.
+
+`Inkling-2-Mini-Base` breaks that 1:1 lock with `Inkling2LoopSparseMoeBlock`. Instead of training one monolithic `9,216`-neuron SwiGLU block per layer (`4 x hidden_size`), the model stores `128` narrower SwiGLU specialists of width `1,152` (`moe_intermediate_size = 1,152`, `n_shared_experts = 0`).
+
+On every token, `Inkling2LoopTopKRouter` scores the `2,304`-number hidden vector and wakes up `8` out of `128` experts (`6.25%`). Multiplying `8` winners of width `1,152` gives `8 x 1,152 = 9,216` active intermediate neurons, matching the active compute footprint of one dense `4d` FFN while drawing from a `147,456`-neuron specialist bank (`16x` larger capacity per layer).
+
+That leaves an immediate accounting question. If `120` out of `128` specialists sit idle on every token step (`93.75%` asleep), how much of the checkpoint's `26.4B` parameters is inside those expert banks, and what else is the model carrying in memory?
+
+## Where 26.4 billion parameters live
+
+![Breakdown of all 26,386,412,544 parameters in Inkling-2-Mini-Base (49.21 GiB BF16 in unified RAM): 24.46B (93.84% of the 26.07B text model) inside 24 x 128 MoE experts, 924.1M in embeddings and untied lm_head, 675.8M in the shared attention/conv/gate trunk, 7.08M in 24 FP32 routers, and 318.3M in the vision encoder, compared against ~2.67B unique parameters multiplied per 24-layer token sweep.](/blog/mixture-of-experts-architecture/02_where_26b_parameters_live.png)
+
+Counting every parameter tensor across `Inkling2LoopForConditionalGeneration` explains why a "small compute" model still fills `49.21 GiB` of `BF16` memory on disk and in RAM:
+
+| Component (`Inkling-2-Mini-Base`) | Exact parameters | Share of `26.07B` text model | Active per 24-layer sweep? |
+| --------------------------------- | ---------------- | ------------------------------ | -------------------------- |
+| **`24 x 128` MoE Experts** (`.mlp.experts`) | `24,461,180,928` (`24.46B`) | `93.84%` | `1.53B` (`8 / 128` per layer = `6.25%`) |
+| **Token embeddings + untied `lm_head`** | `924,092,928` (`924.1M`) | `3.54%` | `1` embedding row + `460.9M` `lm_head` |
+| **Shared layer trunk** (`24` attn, `conv1d`, norms, `AttnRes`, `48` loop gates) | `675,804,672` (`675.8M`) | `2.59%` | `675.8M` (`100%`) |
+| **`24` MoE Routers** (`.mlp.gate.weight` in `FP32`) | `7,077,888` (`7.08M`) | `0.027%` | `7.08M` (`100%`) |
+| **Vision encoder + projector** (`23` vision layers) | `318,256,128` (`318.3M`) | Separate (`1.21%` of `26.39B` checkpoint) | `0` on text-only prompts |
+
+Put the text model next to the math:
+
+- **One expert:** `(2 x 1,152 x 2,304) + (2,304 x 1,152) = 7,962,624` (`7.96M`) parameters, with no bias terms.
+- **One layer's `128`-expert bank:** `128 x 7,962,624 = 1,019,215,872` (`1.02B`) parameters. Across `24` layers that sums to `24.46B`.
+- **One token's active slice on a 24-layer sweep:** `1` embedding row lookup (`2,304` weights), `675.8M` shared trunk, `7.08M` routers, `24 x (8 x 7.96M) = 1.53B` active experts, and `460.9M` `lm_head`. That adds up to `2,672,638,999` (`~2.67B`) weights touched per 24-layer sweep, or `3.14B` if you include the full input embedding table.
+
+The `7.08M` router layer weights (`0.027%` of the language model) sit in charge of dispatching `24.46B` expert weights (`93.84%`). That creates an immediate routing problem: how does a tiny `2,304 -> 128` linear layer pick `8` winners on every token without collapsing into a stampede where `120` experts never get called during training?
+
+## Picking 8 winners out of 128 without a stampede
+
+![Pipeline inside Inkling2LoopTopKRouter: FP32 hidden states project through [128, 2304] weights to independent sigmoid scores in (0, 1), fork into Track A (scores + e_score_correction_bias into topk k=8 to pick winning indices without affecting weights) and Track B (unbiased scores.gather at those indices), then normalize to sum 1.0 and multiply by route_scale = 8.0.](/blog/mixture-of-experts-architecture/03_fp32_sigmoid_router_and_bias.png)
+
+In older Mixture-of-Experts models, routers passed all expert scores through a `softmax` across the whole expert pool and trained with an auxiliary load-balancing loss so tokens would spread evenly. Both choices carry friction: a `128`-way softmax turns expert scoring into a zero-sum tug-of-war before you even pick `top-8`, and an auxiliary gradient penalty pulls weights toward equal traffic even when language modeling prefers specialized traffic.
+
+`Inkling2LoopTopKRouter` avoids both in `19` lines of PyTorch:
+
+```python
+class Inkling2LoopTopKRouter(nn.Module):
+    def __init__(self, config: Inkling2LoopTextConfig):
+        super().__init__()
+        self.top_k = config.num_experts_per_tok          # 8
+        self.num_experts = config.num_local_experts      # 128
+        self.hidden_dim = config.hidden_size             # 2304
+        self.weight = nn.Parameter(
+            torch.empty(self.num_experts, self.hidden_dim, dtype=torch.float32)
+        )
+        self.score_fn = ACT2FN[config.scoring_func]      # "sigmoid"
+        self.routed_scaling_factor = config.routed_scaling_factor  # 8.0
+        self.e_score_correction_bias = nn.Buffer(
+            torch.zeros(self.num_experts, dtype=torch.float32)
+        )
+
+    def forward(self, hidden_states: torch.Tensor):
+        hidden_states = hidden_states.float()            # run routing strictly in FP32
+        flat = hidden_states.reshape(-1, self.hidden_dim)
+        logits = F.linear(flat, self.weight)             # [N_tokens, 128]
+        scores = self.score_fn(logits)                   # independent sigmoid in (0, 1)
+        indices = torch.topk(
+            scores + self.e_score_correction_bias, self.top_k, dim=-1, sorted=False
+        ).indices
+        weights = scores.gather(1, indices)              # bias DROPPED here!
+        weights = weights / (weights.sum(dim=-1, keepdim=True) + 1e-20)
+        return logits, weights * self.routed_scaling_factor, indices
+```
+
+Three design decisions do all the work in those lines:
+
+1. **Independent `sigmoid` scoring in `FP32`:** Each expert gets an independent score in `(0, 1)` computed in 32-bit floating point (`BF16` quantization noise in a `0.027%` router would flip `top-k` borders randomly). Raising Expert `19`'s fit score does not automatically suppress Expert `4`.
+2. **Cover-charge load balancing (`e_score_correction_bias`):** Notice `e_score_correction_bias` is registered as an `nn.Buffer`, not an `nn.Parameter`. It works like a cover charge at a nightclub door (nudging traffic away from overcrowded experts and toward quiet ones during `topk`), and then `scores.gather(1, indices)` reads the **raw, unbiased** sigmoid scores so the math mixing the `8` experts stays pure and gradients stay `100%` focused on language modeling.
+3. **Why `route_scale = 8.0`:** Dividing `weights` by their sum makes the `8` winning weights average `1 / 8 = 0.125`. Multiplying by `8.0` puts each active `1,152`-wide expert back near a `1.0` scale, so summing `8` experts of width `1,152` lands on the same output scale as one dense `9,216`-wide FFN (`route_scale = 8.0` in `config.json`).
+
+Once the router hands back `8` winning IDs and their `route_scale = 8.0` weights, each chosen expert has to process its tokens without letting intermediate activations blow past `BF16` or `FP4` precision limits.
+
+## Inside one expert and its two speed limits
+
+![Inside one 7.96M expert and Inkling2LoopSoftcappedSwiGLU: gate_up_proj[e] maps 2,304 to 2,304 and chunks into gate (1,152) and up (1,152); FP32 SoftcappedSwiGLU multiplies (4 * tanh(gate / 4)) by sigmoid(raw gate) and (25 * tanh(up / 25)) to clamp every intermediate neuron inside (-100, +100) before down_proj, FP32 index_add_ across 8 winners, and post_mlp_convolution.](/blog/mixture-of-experts-architecture/04_inside_one_softcapped_expert.png)
+
+Inside each specialist, Inkling uses a SwiGLU MLP (`gate_up_proj` packed as `[128, 2304, 2304]` followed by `down_proj` `[128, 2304, 1152]`), with a twist built specifically for low-precision stability (`BF16` and NVIDIA `NVFP4`, configured right in `config.json` via `quant_algo: "NVFP4"`).
+
+Standard SwiGLU computes `(gate * sigmoid(gate)) * up`, which grows roughly quadratically when both `gate` and `up` spike large. Across dozens of attention-and-MLP steps (especially `48` effective steps in a looped transformer), a handful of rogue activation channels can blow past `10,000+` and flatten smaller features out of precision range.
+
+`Inkling2LoopSoftcappedSwiGLU` prevents spikes by putting asymmetric `tanh` ceilings on two of the three factors while leaving the third uncapped:
+
+```python
+class Inkling2LoopSoftcappedSwiGLU(nn.Module):
+    """Sigmoid sees raw gate; softcaps bound linear gate (4.0) and up (25.0)."""
+
+    def __init__(self, config: Inkling2LoopTextConfig):
+        super().__init__()
+        self.gate_softcap = Inkling2LoopSoftcap(config.mlp_gate_softcap)  # 4.0
+        self.up_softcap = Inkling2LoopSoftcap(config.mlp_up_softcap)      # 25.0
+
+    def forward(self, gate: torch.Tensor, up: torch.Tensor) -> torch.Tensor:
+        input_dtype = gate.dtype
+        gate, up = gate.float(), up.float()
+        return (
+            self.gate_softcap(gate) * torch.sigmoid(gate) * self.up_softcap(up)
+        ).to(input_dtype)
+```
+
+Read the `torch.sigmoid(gate)` term carefully because it is easy to miss on a skim. The gate projection passes through `4.0 * tanh(gate / 4.0)` as its linear amplitude, keeping that multiplier strictly inside `(-4, +4)`, while `torch.sigmoid(gate)` still reads the **raw, uncapped** `gate` so neurons can snap cleanly toward `0` or `1`. Combined with `up` capped at `(-25, +25)`, every intermediate neuron is mathematically trapped inside `(-100, +100)` (`|4| x 1 x |25|`) in `float32` before multiplying through `down_proj`.
+
+That settles what happens inside a single specialist. The next bottleneck is scheduling: Token `0` picked Experts `[4, 19, 33, ...]`, Token `1` picked `[4, 87, 91, ...]`, and launching `8` separate tiny matrix multiplies per token would spend all its time loading weights from memory rather than doing math.
+
+## Flipping token choices into expert buckets
+
+![How Inkling2LoopExperts.forward inverts selected_experts [N_tokens, 8] using F.one_hot(top_k_index, num_classes=129).permute(2, 1, 0) and expert_hit = nonzero() to bucket all tokens requesting Expert 4 or Expert 19 into single batched matrix multiplies, skip idle experts at zero FLOPs, and contrast T=1 decode (8 experts moved) against T=512 prefill (~128 experts hit).](/blog/mixture-of-experts-architecture/05_token_choice_grouped_dispatch.png)
+
+Instead of iterating token by token, `Inkling2LoopExperts.forward` inverts the lookup table from **"which 8 experts does this token want?"** to **"which tokens want Expert `e`?"**:
+
+```python
+# Inside Inkling2LoopExperts.forward:
+final_hidden_states = torch.zeros_like(hidden_states, dtype=torch.float32)
+with torch.no_grad():
+    expert_mask = F.one_hot(top_k_index, num_classes=self.num_experts + 1).permute(2, 1, 0)
+    expert_hit = torch.greater(expert_mask.sum(dim=(-1, -2)), 0).nonzero()
+
+for expert_idx in expert_hit:
+    expert_idx = expert_idx[0]
+    if expert_idx == self.num_experts:
+        continue
+    top_k_pos, token_idx = torch.where(expert_mask[expert_idx])
+    current_state = hidden_states[token_idx]
+    hidden = self._apply_gate(F.linear(current_state, self.gate_up_proj[expert_idx]))
+    hidden = F.linear(hidden, self.down_proj[expert_idx])
+    hidden = hidden * top_k_weights[token_idx, top_k_pos, None]
+    final_hidden_states.index_add_(0, token_idx, hidden.to(final_hidden_states.dtype))
+
+return final_hidden_states.to(hidden_states.dtype)
+```
+
+Because `expert_hit` filters out every expert with zero assigned tokens, idle experts consume `0` FLOPs (`grouped_gemm` handles the multi-GPU equivalent under `base_model_ep_plan` in `configuration_inkling2_loop.py`). All active tokens for Expert `e` stack into `current_state`, load `gate_up_proj[e]` and `down_proj[e]` once for the whole batch, and add back into `final_hidden_states` in `float32` before the decoder layer runs `post_mlp_convolution` (a short `4`-token causal `conv1d` filter).
+
+Remember the **sparse in compute, dense in RAM** split from the top? That `expert_hit` loop shows exactly how it behaves during real runs on the Spark:
+
+- **Single-token decode (`T = 1`):** `expert_hit` has length `8` per layer. Generating one word only streams `63.70M` expert weights per layer step across memory bandwidth (`120` specialists sit completely idle), which is why single-stream generation moves fast.
+- **Prompt prefill (`T = 512`):** `512` tokens picking `8` experts each equals `4,096` assignments across `128` buckets (`~32` tokens per expert on average). Almost every expert in `expert_hit` wakes up, turning prefill into heavy batched matrix math across the full `24.46B` expert bank.
+
+Everything up to here would look familiar in a standard single-pass MoE like Qwen or DeepSeek. The plot twist in `Inkling-2-Mini-Base` is where half of those `24` MoE layers sit: inside the 3-pass Recurrent Core.
+
+## What changes when an MoE sits inside a 3-pass loop
+
+![Diagram showing Core Layer l (layers[6:18]) sharing one 128-expert bank on disk (1.02B params) across Pass 1, Pass 2, and Pass 3 of a single token: because mlp_message_gate blends Pass-1 and Pass-2 block summaries into hidden_states before the MLP runs, Inkling2LoopTopKRouter evaluates fresh scores on each pass and can assemble up to three distinct top-8 expert teams (48 x 8 = 384 expert evaluations = 3.06B expert multiplications per token).](/blog/mixture-of-experts-architecture/06_moe_inside_the_3pass_loop.png)
+
+In [How Looped Transformers Work](/blog/how-looped-transformers-work), we saw that `layers[6:18]` run three silent passes per token (`loop_num_passes = 3`), separated by cross-pass summaries metered through `mlp_message_gate`. Inside `Inkling2LoopSlidingLoopDecoderLayer.forward`, the execution order for every core layer is:
+
+```python
+hidden_states = self.mlp_input(block_states, hidden_states)[0]
+if messages is not None:                            # True on Pass 2 and Pass 3
+    hidden_states = self.mlp_message_gate(hidden_states, mlp_message)
+hidden_states = self.mlp(self.post_attention_layernorm(hidden_states).to(dtype))
+```
+
+Notice what happens right before `self.mlp(...)` is called. On Pass 1, `messages` is `None`, so the router scores the layer's first-draft hidden state. On Pass 2 and Pass 3, `mlp_message_gate` (`0.59M` parameters) blends cross-pass messages from the previous loop pass into `hidden_states`, changing the `2,304`-number vector **before** `Inkling2LoopTopKRouter` scores the `128` experts.
+
+Because routing happens dynamically inside each loop iteration rather than once up front, the router re-scores `hidden_states` fresh on Pass 1, Pass 2, and Pass 3. One physical core layer (holding `128` specialists once in memory) can recruit up to `24` specialists per token across its three loop passes (`3` passes × `8` active experts = `191.1M` expert parameter multiplications on one physical core layer, with `0` extra bytes stored on disk).
+
+*(Note on scope: that per-pass re-routing follows straight from `modeling_inkling2_loop.py` line by line; I have not yet dumped per-pass `selected_experts` histograms on the Spark to measure what fraction of Pass 2's top `8` experts overlap with Pass 1 on real prompts.)*
+
+Tallying all `48` effective layer steps per generated token (`6` Prelude + `12 x 3` Core + `6` Coda) means `48 x 8 = 384` expert evaluations per token, or `3.06B` expert weight multiplications (`384 x 7.96M`) on every generated word. Including the shared attention, convolution, gate, and `lm_head` paths, looping scales per-token compute without adding a single duplicate expert weight file to your RAM bill.
+
+## Where that leaves the mental model
+
+You can hold all `128` specialists per layer on disk (`49.21 GiB` of `BF16` memory), let `FP32` `sigmoid` routers and a zero-backprop cover-charge bias pick `8` at a time, cap every neuron inside `(-100, +100)` so `48` passes do not overflow `BF16` or `FP4`, and swap specialist teams up to three times inside the middle loop before Coda predicts the next word.
+
+Now that both halves of `Inkling-2-Mini-Base` are open on the bench (the 3-pass loop wiring from [the first post](/blog/how-looped-transformers-work) and the `128`-expert MoE routing here), the next post covers what happened when we took this exact `49.21 GiB` checkpoint on the Spark, forced `loop_num_passes` from `3` up to `30`, and watched an autonomous `3`-step internal loop clock collide with cross-pass routing.
