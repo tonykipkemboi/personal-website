@@ -67,7 +67,7 @@ export function DiagramViewer({
           alt={alt}
           width={width}
           height={height}
-          sizes="(max-width: 960px) 100vw, 880px"
+          sizes="(max-width: 960px) 100vw, 852px"
           loading="lazy"
           className="h-auto w-full rounded-lg"
         />

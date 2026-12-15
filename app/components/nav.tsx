@@ -20,11 +20,22 @@ export function Navbar() {
     <header className="w-full">
       <nav
         aria-label="Main"
-        className="mx-auto flex w-full max-w-[740px] items-center justify-between px-6 pt-8 pb-2 sm:pt-14"
+        className="mx-auto flex w-full max-w-[900px] items-center justify-between px-6 pt-8 pb-2 sm:pt-14"
       >
         <Link
           href="/"
-          onMouseEnter={() => setReplayToken((n) => n + 1)}
+          onClick={(e) => {
+            if (
+              e.metaKey ||
+              e.ctrlKey ||
+              e.shiftKey ||
+              e.altKey ||
+              e.button !== 0
+            ) {
+              return
+            }
+            setReplayToken((n) => n + 1)
+          }}
           className={`-my-2 py-2 font-medium transition-colors ${
             pathname === '/'
               ? 'text-neutral-900'

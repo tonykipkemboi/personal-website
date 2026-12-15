@@ -10,7 +10,7 @@ const socials = [
 export default function Footer() {
   return (
     <footer className="w-full">
-      <div className="mx-auto flex w-full max-w-[740px] flex-col gap-3 px-6 pt-10 pb-14 text-[13px] text-neutral-400 sm:flex-row sm:items-baseline sm:justify-between">
+      <div className="mx-auto flex w-full max-w-[900px] flex-col gap-3 px-6 pt-10 pb-14 text-[13px] text-neutral-400 sm:flex-row sm:items-baseline sm:justify-between">
         <div className="flex items-baseline gap-4">
           <span>© {new Date().getFullYear()} Tony Kipkemboi</span>
           <Link

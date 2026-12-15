@@ -50,7 +50,7 @@ html.dark {
 html {
   min-width: 360px;
   color-scheme: light;
-  font-size: 15px;
+  font-size: 16px;
   background-color: var(--color-white);
 }
 
@@ -120,7 +120,7 @@ em.accent {
 
 /* ---------- Article / prose ---------- */
 .prose {
-  font-size: 1.0667rem; /* 16px on a 15px root */
+  font-size: 1.0625rem; /* 17px on a 16px root */
   line-height: 1.75;
   color: var(--color-neutral-600);
   overflow-wrap: break-word;
@@ -132,7 +132,7 @@ em.accent {
   margin-left: -1em;
   padding-right: 0.5em;
   width: 80%;
-  max-width: 740px;
+  max-width: 900px;
   cursor: pointer;
 }
 
@@ -175,11 +175,11 @@ em.accent {
 }
 
 .prose h2 {
-  @apply text-lg font-medium tracking-tight mt-12 mb-3 scroll-mt-24 text-neutral-900;
+  @apply text-xl font-medium tracking-tight mt-12 mb-3 scroll-mt-24 text-neutral-900;
 }
 
 .prose h3 {
-  @apply text-base font-medium mt-8 mb-2 scroll-mt-24 text-neutral-900;
+  @apply text-lg font-medium mt-8 mb-2 scroll-mt-24 text-neutral-900;
 }
 
 .prose h4 {
@@ -311,7 +311,7 @@ input[type='email'] {
   display: table;
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.9rem;
+  font-size: 0.9375rem;
   white-space: normal;
 }
 
@@ -321,7 +321,7 @@ input[type='email'] {
 
 .table-wrap th,
 .table-wrap td {
-  padding: 0.5rem 0.875rem;
+  padding: 0.625rem 1rem;
   text-align: left;
   vertical-align: top;
   border-bottom: 1px solid var(--color-neutral-200);
@@ -564,25 +564,4 @@ html.dark .diagram-scroll {
 .prose p > .prose-image-zoom:only-child {
   display: block;
   width: 100%;
-}
-
-/* On desktop viewports (>= 960px), let diagrams, code cards, and wide tables
-   breathe out to 880px centered over the 695px prose column without using
-   transforms or risking horizontal page overflow. */
-@media (min-width: 960px) {
-  .prose > img,
-  .prose > .prose-image-zoom,
-  .prose > .diagram-viewer-trigger,
-  .prose > p:has(> img:only-child),
-  .prose > p:has(> .prose-image-zoom:only-child),
-  .prose > figure[data-rehype-pretty-code-figure],
-  .prose > .table-wrap,
-  .prose > .diagram-scroll {
-    display: block;
-    width: min(880px, calc(100vw - 4rem));
-    max-width: none;
-    height: auto;
-    margin-left: calc(50% - min(440px, calc(50vw - 2rem)));
-    margin-right: calc(50% - min(440px, calc(50vw - 2rem)));
-  }
 }
