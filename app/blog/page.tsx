@@ -38,7 +38,7 @@ async function BlogList() {
 
 export default function Page() {
   return (
-    <section className="mx-auto w-full max-w-[740px] px-6 pt-16 pb-16">
+    <section className="mx-auto w-full max-w-[900px] px-6 pt-16 pb-16">
       <h1 className="font-medium text-neutral-900">Writing</h1>
       <p className="mt-3 leading-relaxed text-neutral-500">
         <span className="accent">Field notes from the workbench.</span> What I

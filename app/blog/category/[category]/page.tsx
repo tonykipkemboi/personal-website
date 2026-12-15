@@ -48,7 +48,7 @@ export default async function CategoryPage({
   }
 
   return (
-    <section className="mx-auto w-full max-w-[740px] px-6 pt-16 pb-16">
+    <section className="mx-auto w-full max-w-[900px] px-6 pt-16 pb-16">
       <Link
         href="/blog"
         className="tap text-sm text-neutral-400 transition-colors hover:text-neutral-900"

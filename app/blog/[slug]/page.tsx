@@ -155,7 +155,7 @@ export default async function BlogPost({ params }: PageParams) {
   }
 
   return (
-    <section className="mx-auto w-full max-w-[740px] px-6 pt-16 pb-16">
+    <section className="mx-auto w-full max-w-[900px] px-6 pt-16 pb-16">
       <script
         type="application/ld+json"
         suppressHydrationWarning
