@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation'
 import { courseCatalog, getCourse, getCourseReadingTime } from '../utils'
 import { baseUrl } from 'app/sitemap'
 
-const SHELL = 'mx-auto w-full max-w-[640px] px-6'
+const SHELL = 'mx-auto w-full max-w-[740px] px-6'
 const LABEL = 'text-[13px] font-medium text-neutral-900'
 
 type PageParams = {

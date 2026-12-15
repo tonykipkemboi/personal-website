@@ -8,6 +8,7 @@ import { Figure } from './pre'
 import { PretextDemo } from './pretext-demo'
 import { YouTube } from './youtube'
 import { DiagramViewer } from './diagram-viewer'
+import { ProseImage } from './prose-image'
 
 function Table({ data }) {
   let headers = data.headers.map((header, index) => (
@@ -142,8 +143,7 @@ let components = {
   h5: createHeading(5),
   h6: createHeading(6),
   Image: RoundedImage,
-  // eslint-disable-next-line jsx-a11y/alt-text, @next/next/no-img-element
-  img: (props) => <img className="rounded-lg" {...props} />,
+  img: ProseImage,
   a: CustomLink,
   // Markdown tables render bare otherwise; .table-wrap supplies the borders,
   // header shading and horizontal scroll defined in global.css.

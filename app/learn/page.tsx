@@ -26,7 +26,7 @@ export const metadata: Metadata = {
   },
 }
 
-const SHELL = 'mx-auto w-full max-w-[640px] px-6'
+const SHELL = 'mx-auto w-full max-w-[740px] px-6'
 const LABEL = 'text-[13px] font-medium text-neutral-900'
 
 export default async function Page() {
@@ -38,7 +38,7 @@ export default async function Page() {
       <h1 className="mt-5 text-[1.6rem] font-medium leading-tight tracking-[-0.02em] text-neutral-900">
         Guides from what I am learning
       </h1>
-      <p className="mt-5 max-w-[620px] leading-relaxed text-neutral-500">
+      <p className="mt-5 max-w-[680px] leading-relaxed text-neutral-500">
         These are the notes I wish I had at the start: small courses, mental
         models, diagrams, and practical tradeoffs from things I am actively
         learning or building.
@@ -64,7 +64,7 @@ export default async function Page() {
                   <h2 className="mt-3 text-2xl font-medium tracking-tight text-neutral-900 transition-opacity group-hover:opacity-60">
                     {course.metadata.title}
                   </h2>
-                  <p className="mt-3 max-w-[620px] text-base leading-relaxed text-neutral-500">
+                  <p className="mt-3 max-w-[680px] text-base leading-relaxed text-neutral-500">
                     {course.metadata.summary}
                   </p>
                 </div>

@@ -17,7 +17,7 @@ export function Navbar() {
     <header className="w-full">
       <nav
         aria-label="Main"
-        className="mx-auto flex w-full max-w-[640px] items-center justify-between px-6 pt-8 pb-2 sm:pt-14"
+        className="mx-auto flex w-full max-w-[740px] items-center justify-between px-6 pt-8 pb-2 sm:pt-14"
       >
         <Link
           href="/"

@@ -132,7 +132,7 @@ em.accent {
   margin-left: -1em;
   padding-right: 0.5em;
   width: 80%;
-  max-width: 640px;
+  max-width: 740px;
   cursor: pointer;
 }
 
@@ -552,4 +552,37 @@ html.dark .diagram-scroll {
   content: '';
   position: absolute;
   inset: -10px -6px;
+}
+
+/* Click-to-zoom wrapper inside prose paragraphs: inline-block if mixed with text,
+   full-width block when it is the standalone diagram of its paragraph. */
+.prose-image-zoom {
+  display: inline-block;
+  max-width: 100%;
+}
+
+.prose p > .prose-image-zoom:only-child {
+  display: block;
+  width: 100%;
+}
+
+/* On desktop viewports (>= 960px), let diagrams, code cards, and wide tables
+   breathe out to 880px centered over the 695px prose column without using
+   transforms or risking horizontal page overflow. */
+@media (min-width: 960px) {
+  .prose > img,
+  .prose > .prose-image-zoom,
+  .prose > .diagram-viewer-trigger,
+  .prose > p:has(> img:only-child),
+  .prose > p:has(> .prose-image-zoom:only-child),
+  .prose > figure[data-rehype-pretty-code-figure],
+  .prose > .table-wrap,
+  .prose > .diagram-scroll {
+    display: block;
+    width: min(880px, calc(100vw - 4rem));
+    max-width: none;
+    height: auto;
+    margin-left: calc(50% - min(440px, calc(50vw - 2rem)));
+    margin-right: calc(50% - min(440px, calc(50vw - 2rem)));
+  }
 }
