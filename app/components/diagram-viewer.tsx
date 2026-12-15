@@ -60,16 +60,16 @@ export function DiagramViewer({
         href={src}
         onClick={openDiagram}
         aria-label={`Open ${company} workflow diagram in a larger view`}
-        className="block text-blue-600 transition-colors hover:text-blue-700"
+        className="diagram-viewer-trigger block w-full text-blue-600 transition-colors hover:text-blue-700"
       >
         <Image
           src={src}
           alt={alt}
           width={width}
           height={height}
-          sizes="(max-width: 768px) 100vw, 672px"
+          sizes="(max-width: 960px) 100vw, 880px"
           loading="lazy"
-          className="rounded-lg"
+          className="h-auto w-full rounded-lg"
         />
         <span className="block text-center text-sm">
           View full-size diagram

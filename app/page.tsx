@@ -127,7 +127,7 @@ export default async function Page() {
   const recentPosts = posts.slice(0, 8)
 
   return (
-    <div className="mx-auto w-full max-w-[640px] px-6 pt-16 pb-12">
+    <div className="mx-auto w-full max-w-[740px] px-6 pt-16 pb-12">
       <script
         type="application/ld+json"
         suppressHydrationWarning
